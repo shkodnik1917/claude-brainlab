@@ -315,7 +315,7 @@
     }
     for (const direction of tree.directions || []) {
       const directionSize = (base.records || []).filter((r) => r.k === "project" &&
-        (r.f || []).some((f) => f[0] === "направление" && (direction.raw || []).includes(f[1]))).length;
+        (r.f || []).some((f) => ["направление", "research area"].includes(f[0]) && (direction.raw || []).includes(f[1]))).length;
       add({ kind: "direction", id: direction.slug, title: direction.t, text: direction.a,
             size: directionSize },
         [[direction.t, 4], [direction.a, 1.5], ["направление направления", 2]]);
@@ -383,6 +383,11 @@
      библиотеки и подраздел, «направления» — direction. Слова вроде «обзор» или «список»
      уровня не называют и сюда не попадают: они говорят только, что ответ должен быть картой. */
   const LEVEL_WORDS = {
+    area: ["direction"], areas: ["direction"], direction: ["direction"], directions: ["direction"],
+    topic: ["theme"], topics: ["theme"], theme: ["theme"], themes: ["theme"],
+    section: ["section", "folder"], sections: ["section", "folder"],
+    folder: ["folder"], folders: ["folder"],
+    subtopic: ["subtopic"], subtopics: ["subtopic"], project: ["project"], projects: ["project"],
     "направление": ["direction"], "направления": ["direction"], "направлений": ["direction"],
     "тема": ["theme"], "темы": ["theme"], "тем": ["theme"],
     "раздел": ["section", "folder"], "разделы": ["section", "folder"],
@@ -392,7 +397,7 @@
     "проекты": ["project"], "проектов": ["project"],
   };
 
-  const MAP_WORDS = new Set(["направление", "направления", "направлений", "тема", "темы", "тем",
+  const MAP_WORDS = new Set([...Object.keys(LEVEL_WORDS), "overview", "structure", "list", "map", "направление", "направления", "направлений", "тема", "темы", "тем",
     "раздел", "разделы", "разделов", "подраздел", "подразделы", "подтема", "подтемы",
     "обзор", "структура", "список", "карта", "области", "область", "проекты", "проектов"]);
 
