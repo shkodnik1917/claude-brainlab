@@ -212,8 +212,6 @@ def main() -> None:
     if root not in target.parents:
         parser.error('Choose a private folder inside the vault')
     files = render(snapshot, target.relative_to(root).as_posix())
-    from hermes_board_preview import render as render_html
-    files['Overview.html'] = render_html(snapshot)
     write_view(target, files)
     print(json.dumps({'captured_at': snapshot['captured_at'], 'boards': len(snapshot['boards']),
                       'tasks': sum(len(b['tasks']) for b in snapshot['boards']), 'canvas': str(target / 'Hermes.canvas')}))
