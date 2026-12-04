@@ -1,214 +1,106 @@
-# Skills catalog
+# Research and development skill catalog
 
-Detailed reference for every skill shipped in this config (`skills/`). For the mental
-model of *what a skill is* and *how progressive disclosure works*, see the seminar
-handbook (`docs/seminar/handbook/04-skills.md` in the Obsidian vault).
+Install a skill by name using the [quick start](README.md#quick-start). Copy the full directory when installing manually so the agent can open its bundled scripts and references. Each skill describes its tools and inputs. Lab workflows require a configured lab or an adapted project setup.
 
-**How to read this:** a skill is a folder with a `SKILL.md`. Only its one-line
-`description` sits in the model's context at all times; the body is loaded on demand
-when the description matches the task. So the description's *triggers* decide whether a
-skill fires. Each entry below gives **what it does** and **when it fires**.
+## Experiment design and analysis
 
-**Legend:** ⭐ = flagship skill unique to this fork · ◇ = adapted/vendored from upstream
-(`claude-scholar`, Anthropic document-skills, `kepano/obsidian-skills`, community). See
-[Credits in the README](README.md#credits).
+| Skill | Use it to |
+| --- | --- |
+| [research-cycle](skills/research-cycle/) | Choose a controlled, decision-relevant check and interpret the outcome. |
+| [research-ideation](skills/research-ideation/) | Develop a research question, alternatives, and candidate experiments. |
+| [experiment-runs](skills/experiment-runs/) | Prepare, record, and monitor authorized ML runs on configured servers. |
+| [results-analysis](skills/results-analysis/) | Audit experimental artifacts, compare metrics, and build scientific figures. |
+| [results-report](skills/results-report/) | Write a decision-oriented experiment report from verified results. |
+| [academic-plotting](skills/academic-plotting/) | Build publication figures from numerical data or method diagrams from a specification. |
+| [kaggle-learner](skills/kaggle-learner/) | Extract reusable techniques from Kaggle solutions. |
+| [grill-me](skills/grill-me/) | Resolve open decisions in a proposed plan. |
+| [grill-with-docs](skills/grill-with-docs/) | Test a plan against the project documentation and terminology. |
 
----
+## Literature, manuscripts, and review
 
-## A. Literature pipeline (arXiv → Zotero → Obsidian)
+| Skill | Use it to |
+| --- | --- |
+| [paper-search](skills/paper-search/) | Find papers for a research question and check what the library already covers. |
+| [paper-ingest](skills/paper-ingest/) | File a paper and verified citation into the lab's theme literature repository. |
+| [want-2-read](skills/want-2-read/) | Process selected papers from the lab reading board. |
+| [pdf-reader](skills/pdf-reader/) | Extract structured text from a PDF. |
+| [citation-verification](skills/citation-verification/) | Check bibliographic fields and verify a citation against its source. |
+| [ml-paper-writing](skills/ml-paper-writing/) | Draft or revise an ML manuscript from the evidence behind each claim. |
+| [astar-paper-review](skills/astar-paper-review/) | Audit a submission's claims, proofs, experiments, and prior work. |
+| [review-response](skills/review-response/) | Build a rebuttal from the submission and verified evidence. Install with astar-paper-review. |
+| [paper-venue-formatting](skills/paper-venue-formatting/) | Apply a venue's manuscript and submission format. |
+| [reverse-outline-flow-check](skills/reverse-outline-flow-check/) | Diagnose gaps in the argument and repair paragraph order. |
+| [writing-anti-ai](skills/writing-anti-ai/) | Improve the structure and wording of prose while preserving facts and scope. |
+| [doc-coauthoring](skills/doc-coauthoring/) | Plan, draft, and review a document with its intended reader in mind. |
+| [latex-conference-template-organizer](skills/latex-conference-template-organizer/) | Organize a conference LaTeX template into a usable project. |
 
-The core research loop: get a paper into your library with a real, audited note.
+## Talks and public communication
 
-- **`paper-ingest`** ⭐ — End-to-end ingestion of a single paper. Give it an arXiv or
-  AlphaXiv URL: it fetches BibTeX from an external API (never LLM-generated), downloads
-  the PDF, extracts figures/tables from the TeX source, creates a Zotero parent item
-  with a PDF child attachment, prevents duplicates, and writes an unusually detailed
-  Obsidian note with an 8-section AI Explanation (including Prerequisites) authored by
-  Haiku, ending with a strict BibTeX audit. *Fires on:* an arXiv/AlphaXiv link + "ingest this paper".
-- **`want-2-read`** ⭐ — Batch version. Processes a `want_2_read.md` reading queue: one
-  fan-out agent per paper, each invoking `paper-ingest`, then a final review agent for
-  quality control, and rewrites the queue with final wiki-links, Zotero links, and
-  descriptions. *Fires on:* "process my reading list / want-2-read".
-- **`paper-search`** ⭐ — Library-aware arXiv shortlist. Scans for fresh papers on your
-  topics and writes a shortlist into the Obsidian literature inbox, skipping anything
-  already ingested. *Fires on:* "scan for new papers on this topic".
-- **`citation-verification`** — Reference guidance (not an action skill): principles and
-  common error patterns for verifying citations. Supports `ml-paper-writing`. *Fires on:*
-  "how to verify references / citation best practices".
-- **`pdf-reader`** ◇ — Extracts structured text from a PDF via PyMuPDF (pypdf fallback).
-  *Fires on:* "read this PDF / what's in this PDF" + a path.
-- **`kaggle-learner`** ◇ — Access to extracted knowledge from winning Kaggle solutions
-  (NLP, CV, time series, tabular, multimodal). *Fires on:* "learn from Kaggle" + a URL.
+| Skill | Use it to |
+| --- | --- |
+| [presentation](skills/presentation/) | Build Beamer presentations with consistent notation and layout. |
+| [presenter-mode](skills/presenter-mode/) | Prepare a timed script for a slide deck. |
+| [paper-to-social](skills/paper-to-social/) | Draft posts that explain a paper's contribution and link to its evidence. |
 
-## B. Paper writing & review
+## Lab operations and knowledge
 
-- **`ml-paper-writing`** ⭐ — Write publication-ready ML/AI papers for NeurIPS/ICML/ICLR/
-  ACL/AAAI/COLM. Drafting from a research repo, literature review, related-work search,
-  citation verification, and camera-ready prep. Ships LaTeX templates and citation
-  workflows. *Fires on:* "draft a paper / write the related work / camera-ready".
-- **`astar-paper-review`** ⭐ — Write a peer review at the standard of a strong reviewer
-  at a top venue. Runs a thorough reviewer + a theoretician (appendix/proofs) + a
-  literature-scout (related work, uncited papers) + an experiments-auditor (numbers,
-  hyperparameter search, released code), extracts your own PDF annotations, surfaces a
-  weakness skeleton in chat first, then writes one review file per paper in the
-  Summary / Strengths-Weaknesses / Questions / Limitations format. Handles prompt
-  injection inside PDFs safely. Venue-agnostic. *Fires on:* "review this paper" or a handed PDF.
-- **`review-response`** — Systematic rebuttal workflow: analyze reviewer comments →
-  professional response. *Fires on:* "write rebuttal / respond to reviewers".
-- **`research-ideation`** — Research startup: brainstorm ideas, 5W1H, gap analysis,
-  question definition, method selection, planning. *Fires on:* "brainstorm research
-  ideas / gap analysis / start a research project".
-- **`latex-conference-template-organizer`** — Turn a messy conference template `.zip`
-  into a clean Overleaf-ready structure. *Fires on:* "organize LaTeX template".
+| Skill | Use it to |
+| --- | --- |
+| [lab-knowledge](skills/lab-knowledge/) | Work with shared GitLab claims, experiment series, runs, and literature. |
+| [create-project](skills/create-project/) | Set up a work repository and its local clone in the lab tree. |
+| [call-notes](skills/call-notes/) | Turn a research call into a note, agreed changes, and tasks. |
+| [handoff-to-jarvis](skills/handoff-to-jarvis/) | Route a handoff through a configured Jarvis deployment. |
+| [operon-obsidian-setup](skills/operon-obsidian-setup/) | Install or repair the lab's Operon configuration for Obsidian. |
+| [obsidian-bases](skills/obsidian-bases/) | Create or edit Obsidian Bases views. |
+| [obsidian-cli](skills/obsidian-cli/) | Work with a running Obsidian instance through its CLI. |
+| [obsidian-markdown](skills/obsidian-markdown/) | Edit Markdown with Obsidian links, embeds, and properties. |
+| [json-canvas](skills/json-canvas/) | Create or edit JSON Canvas diagrams. |
+| [defuddle](skills/defuddle/) | Extract Markdown from a webpage. |
+| [google-workspace-mcp](skills/google-workspace-mcp/) | Read or edit Google Workspace documents with a configured connector. |
+| [code-ingest](skills/code-ingest/) | Map a code repository for the Obsidian code library. |
+| [code-library](skills/code-library/) | Find documented repositories and their execution entry points. |
 
-## C. Experiments & results
+## Software development
 
-- **`obsidian-experiment-log`** ⭐ — Note structure *and* operational workflow for ML
-  runs: design, ablations, baselines, metrics, failures, plus launching/monitoring/
-  post-mortem of multi-hour runs on shared servers. *Fires on:* experiment design or
-  result-interpretation discussion.
-- **`results-analysis`** — Strict statistical analysis + real scientific figures:
-  significance, model comparison, ablations. Produces analysis bundles, not prose.
-  *Fires on:* "analyze experimental results / check significance".
-- **`results-report`** — Turn completed experiment artifacts into a structured,
-  decision-oriented report (assumes `results-analysis` ran first). *Fires on:* "write an
-  experiment report / retrospection".
+| Skill | Use it to |
+| --- | --- |
+| [architecture-design](skills/architecture-design/) | Design components that fit the repository's existing ML registry. |
+| [bug-detective](skills/bug-detective/) | Trace a software failure to its cause. |
+| [code-review-excellence](skills/code-review-excellence/) | Review a change for correctness and maintainability. |
+| [daily-coding](skills/daily-coding/) | Implement scoped changes in an existing codebase. |
+| [diagnose](skills/diagnose/) | Diagnose a hard bug or performance regression. |
+| [git-guardrails-claude-code](skills/git-guardrails-claude-code/) | Configure Claude Code guards for risky Git operations. |
+| [git-workflow](skills/git-workflow/) | Prepare commits, branches, and pull requests. |
+| [improve-codebase-architecture](skills/improve-codebase-architecture/) | Identify architectural friction and evaluate changes to module boundaries. |
+| [setup-pre-commit](skills/setup-pre-commit/) | Configure pre-commit checks for a project. |
+| [tdd](skills/tdd/) | Implement behavior with a test-first workflow. |
+| [uv-package-manager](skills/uv-package-manager/) | Manage a Python project's dependencies and environments with uv. |
+| [verification-loop](skills/verification-loop/) | Run the checks relevant to a change and inspect the diff. |
 
-## D. Presentation & promotion
+## Interfaces and prototypes
 
-- **`presentation`** ⭐ — LaTeX Beamer slides for theory/maths/conference talks. Enforces
-  one mathematical chain (each formula motivated by the previous slide), stable notation,
-  Russian prose by default, and treats overflow/heavy shrink as errors. Ships a built-in
-  **terminal style** (dark, monospace, bright-green accent). *Fires on:* "make slides /
-  rewrite this deck / use terminal style".
-- **`paper-to-social`** ⭐ — Turn a paper into copy-paste-ready social posts (Telegram,
-  Twitter/X, Habr), with figures pulled from the arXiv version, in your own voice (never
-  AI-sounding). *Fires on:* "make a post about this paper / promote this paper".
+| Skill | Use it to |
+| --- | --- |
+| [frontend-design](skills/frontend-design/) | Design and implement frontend interfaces. |
+| [prototype](skills/prototype/) | Build a disposable prototype to test an idea. |
+| [ui-ux-pro-max](skills/ui-ux-pro-max/) | Turn a UI request into an interface design. |
+| [web-design-reviewer](skills/web-design-reviewer/) | Inspect a rendered website for design issues. |
+| [webapp-testing](skills/webapp-testing/) | Test a web application's behavior in a browser. |
 
-## E. Obsidian knowledge base & project setup
+## Agent tooling
 
-- **`create-project`** ⭐ — New work in the lab tree: GitLab repository at
-  `brainlab/<direction>/<theme>/<work>`, clone in `~/brainlab/<direction>/<theme>/<work>` with
-  `claims/`, `paper/`, `code/` and private `notes/`, `daily/`, `runs/`. *Fires on:* "create project / new project".
-- **`lab-knowledge`** ⭐ — The one skill for the lab's shared base, which is a plain git
-  repository per work. It covers both directions: reading research context out of the local
-  clone with `git` and `grep`, and turning an accumulated project into a work of the base
-  (claims as folders, runs carrying their sources, a merge request a human merges). The MCP
-  service it used to read through was removed on 05-10-2026, and `project-to-lab`,
-  `lab-submission`, `lab-project-onboarding` and `lab-work-to-repo` were folded into this one
-  skill. Private and unfinished hypotheses stay in Obsidian.
-  *Fires on:* "Ask Lab / has anyone tested this / занеси проект в базу / оформи как работу".
-- **`call-notes`** ⭐ — Turn meeting notes into canonical records: personal actions go to
-  the private note, shared project actions to the work's GitLab issues, and approved research objects to the
-  Knowledge. It records stable links without task or hypothesis mirrors. *Fires on:* "write up this call / tasks from the call".
-- **`code-ingest`** ⭐ — One-time deep analysis of an external repo (GitHub URL or path)
-  into a structured set of Obsidian Code-library notes mapping how it works (entrypoint,
-  modules, where to change X) — citing `path:line`, never copying code. *Fires on:*
-  "add this repo to the code library".
-- **`code-library`** ⭐ — Reference for the whole code workflow: which coding skills/rules
-  apply, how the Code library works, how a project hub card records its repo and edits,
-  how experiments are monitored. *Fires on:* "how do we work with code here" / onboarding
-  to a project with code.
-- **`obsidian-markdown`** ◇ — Author Obsidian Flavored Markdown: wikilinks, embeds,
-  callouts, properties, tags.
-- **`obsidian-bases`** ◇ — Create/edit Obsidian Bases (`.base`): views, filters, formulas,
-  summaries.
-- **`obsidian-cli`** ◇ — Drive a vault from the Obsidian CLI: read/create/search notes,
-  tasks, properties; also plugin/theme dev and debugging.
-- **`json-canvas`** ◇ — Create/edit JSON Canvas (`.canvas`): nodes, edges, groups —
-  mind maps, flowcharts.
-- **`operon-obsidian-setup`** ⭐ — Reproduce the lab's Operon task-manager setup in a vault:
-  flat `project` tags (no `parentTask` hierarchy), a "my tasks" table dashboard, service-link
-  badges on project pages, emoji task icons, and day-boundary auto-archiving. Applies plugin
-  settings (`data.json`), templates, a CSS snippet, optional `main.js` display patches, and an
-  optional macOS launchd archiver — bundled scripts + assets do the work. *Fires on:* "set up
-  Operon / set up the Obsidian task system".
+| Skill | Use it to |
+| --- | --- |
+| [agent-identifier](skills/agent-identifier/) | Configure a Claude Code agent and its routing description. |
+| [command-development](skills/command-development/) | Create and repair slash commands. |
+| [hook-development](skills/hook-development/) | Build and debug agent lifecycle hooks. |
+| [mcp-integration](skills/mcp-integration/) | Configure and diagnose MCP connections. |
+| [plugin-structure](skills/plugin-structure/) | Organize the structure and manifests of a Claude Code plugin. |
+| [skill-development](skills/skill-development/) | Create or revise a reusable skill. |
+| [restore-session](skills/restore-session/) | Recover the relevant context from a previous agent session. |
+| [planning-with-files](skills/planning-with-files/) | Maintain a plan for a sustained task using existing project files. |
+| [handoff](skills/handoff/) | Prepare a continuation summary for another session. |
+| [zoom-out](skills/zoom-out/) | Recover the broader objective and project context. |
+| [caveman](skills/caveman/) | Use compressed wording when the user requests it. |
 
-## F. Coding — development
-
-- **`daily-coding`** ◇ — Everyday read/modify source-code tasks. The default coding skill.
-- **`tdd`** ◇ — Red-green-refactor loop, test-first, integration tests. *Fires on:* "use
-  TDD / red-green-refactor".
-- **`architecture-design`** — Factory/Registry patterns for new registrable ML components.
-  *Fires on:* creating a new model/dataset that needs registry wiring.
-- **`uv-package-manager`** ◇ — `uv` for fast dependency management, venvs, modern Python
-  project workflows.
-- **`git-workflow`** ◇ — Conventional Commits, branch strategy, merge conflicts, PR
-  workflow guidance.
-- **`setup-pre-commit`** ◇ — Husky + lint-staged (Prettier), type-check, tests as
-  pre-commit hooks. *Fires on:* "set up pre-commit".
-- **`git-guardrails-claude-code`** ◇ — Install Claude Code hooks that block dangerous git
-  commands (push, `reset --hard`, `clean`, `branch -D`). *Fires on:* "block git push /
-  add git safety hooks".
-
-## G. Coding — debugging, quality, verification
-
-- **`bug-detective`** ◇ — Systematic debugging workflow + common error patterns. *Fires
-  on:* "debug this / why is this failing / something is broken".
-- **`diagnose`** ◇ — Disciplined diagnosis loop for hard bugs and perf regressions:
-  reproduce → minimise → hypothesise → instrument → fix → regression-test.
-- **`code-review-excellence`** ◇ — Review a diff/PR, write review comments, audit quality,
-  establish review standards.
-- **`verification-loop`** — Full pre-PR verification: build, type-check, lint, tests,
-  security scan, diff review. *Fires on:* "verify code / before a PR".
-- **`improve-codebase-architecture`** ◇ — Find deepening/refactor opportunities informed
-  by `CONTEXT.md` and ADRs; consolidate coupling, improve testability/AI-navigability.
-
-## H. Frontend & UI
-
-- **`frontend-design`** ◇ — Distinctive, production-grade frontend (components, pages,
-  landing pages, dashboards, React/HTML-CSS) that avoids generic AI aesthetics.
-- **`ui-ux-pro-max`** ◇ — Design/review UIs: color, typography, accessibility, a coherent
-  design system.
-- **`web-design-reviewer`** ◇ — Visually inspect a running site (local/remote), find
-  responsive/accessibility/layout problems, fix at the source.
-- **`webapp-testing`** ◇ — Drive/test local web apps with Playwright: verify behavior,
-  capture screenshots, read browser logs.
-- **`prototype`** ◇ — Throwaway prototype before committing to a design: a runnable
-  terminal app for state/logic, or several toggleable UI variations. *Fires on:*
-  "prototype this / try a few designs".
-
-## I. Meta — building the agent itself
-
-These let you extend the agent without memorising every format. The seminar workshop
-uses them directly.
-
-- **`skill-development`** ◇ — Create/repair a skill, improve trigger descriptions,
-  restructure for reuse. *Fires on:* "create a skill / fix this skill".
-- **`agent-identifier`** ◇ — Author/configure subagent frontmatter.
-- **`command-development`** ◇ — Build slash commands: frontmatter, `$ARGUMENTS`, bash
-  execution, file refs, interactive patterns.
-- **`hook-development`** ◇ — Build hooks for any event (PreToolUse, PostToolUse, Stop,
-  SessionStart/End, UserPromptSubmit, PreCompact, ...), including blocking via exit-code 2.
-- **`plugin-structure`** ◇ — Scaffold a plugin: `plugin.json`, component layout,
-  auto-discovery, `${CLAUDE_PLUGIN_ROOT}`.
-- **`mcp-integration`** ◇ — Add/configure MCP servers (stdio/SSE/HTTP) in a plugin or
-  `.mcp.json`.
-
-## J. Workflow, communication & utilities
-
-- **`grill-me`** ◇ — The agent interviews you relentlessly about a plan/design until
-  shared understanding, resolving each branch of the decision tree. *Fires on:* "grill me
-  / stress-test this plan".
-- **`grill-with-docs`** ◇ — Same, but challenges the plan against your project's domain
-  model and updates `CONTEXT.md`/ADRs inline as decisions crystallise.
-- **`doc-coauthoring`** ◇ — Co-author docs/specs/RFCs/decision-docs through iterative
-  collaboration and reader testing.
-- **`planning-with-files`** ◇ — Manus-style persistent markdown for planning, progress,
-  and knowledge storage on complex multi-step tasks.
-- **`handoff`** ◇ — Compact the current conversation into a handoff doc for another agent.
-- **`restore-session`** ◇ — Recall a prior session: list saved conversations and load one
-  as context. *Fires on:* "restore session / continue previous conversation".
-- **`zoom-out`** ◇ — Ask the agent to step back and give higher-level context on a piece
-  of code or the task.
-- **`caveman`** ◇ — Ultra-compressed communication mode (~75% fewer tokens) while keeping
-  technical accuracy. *Fires on:* "caveman mode / be brief / less tokens".
-- **`writing-anti-ai`** ◇ — Remove AI writing tells (inflated symbolism, promo language,
-  vague attributions, AI vocabulary, negative parallelisms) per Wikipedia's "Signs of AI
-  writing". *Fires on:* "humanize this / make it sound natural".
-- **`defuddle`** ◇ — Extract clean markdown from a web page via Defuddle CLI (use instead
-  of WebFetch to save tokens). *Fires on:* a URL to read/analyze.
-- **`google-workspace-mcp`** ⭐ — Read/edit Google Docs from Claude and fix the
-  google-workspace MCP OAuth gotchas (Web vs Desktop client, restricted scope, browser
-  cache, Test users). *Fires on:* "reauthorize google / google docs is broken / fix
-  google mcp".
+See the [upstream credits](README.md#credits) for the projects that contributed skills and utilities.
