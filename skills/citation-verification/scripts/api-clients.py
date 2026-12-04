@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""
-API Clients for Citation Verification
+"""Provider clients for citation metadata verification."""
 
-"""
-
+import argparse
 import time
-import requests
+
+try:
+    import requests
+except ImportError:
+    requests = None
 from typing import Dict, List, Optional
 from abc import ABC, abstractmethod
+
 
 class RateLimiter:
 
@@ -22,12 +25,10 @@ class RateLimiter:
             time.sleep(self.min_interval - elapsed)
         self.last_call = time.time()
 
+
 class APIClient(ABC):
 
     def __init__(self, rate_limit: int = 20):
-        """
-        Args:
-        """
         self.rate_limiter = RateLimiter(rate_limit)
 
     @abstractmethod
@@ -42,25 +43,19 @@ class APIClient(ABC):
             except requests.exceptions.RequestException as e:
                 if i == max_retries - 1:
                     raise
+                time.sleep(2 ** i)
         return None
+
 
 class CrossRefClient(APIClient):
 
-    """
-
     def __init__(self, rate_limit: int = 50):
-        """
-        Args:
-        """
         super().__init__(rate_limit)
+        if requests is None:
+            raise ImportError("Crossref support requires the requests package")
         self.base_url = "https://api.crossref.org"
 
     def search_by_doi(self, doi: str) -> Optional[Dict]:
-
-        Args:
-
-        Returns:
-        """
         def request():
             url = f"{self.base_url}/works/{doi}"
             response = requests.get(url, timeout=10)
@@ -73,6 +68,7 @@ class CrossRefClient(APIClient):
                 return self._normalize_result(data['message'])
             return None
         except Exception as e:
+            print(f"Crossref API error: {e}")
             return None
 
     def search(self, doi: str = None, **kwargs) -> Optional[Dict]:
@@ -81,7 +77,9 @@ class CrossRefClient(APIClient):
         return None
 
     def _normalize_result(self, data: Dict) -> Dict:
+
         title = data.get('title', [''])[0] if 'title' in data else ''
+
 
         authors = []
         if 'author' in data:
@@ -93,6 +91,7 @@ class CrossRefClient(APIClient):
                 elif family:
                     authors.append(family)
 
+
         year = None
         if 'published' in data:
             date_parts = data['published'].get('date-parts', [[]])[0]
@@ -102,6 +101,7 @@ class CrossRefClient(APIClient):
             date_parts = data['created'].get('date-parts', [[]])[0]
             if date_parts:
                 year = date_parts[0]
+
 
         venue = ''
         if 'container-title' in data:
@@ -118,11 +118,6 @@ class CrossRefClient(APIClient):
         }
 
     def get_bibtex(self, doi: str) -> Optional[str]:
-
-        Args:
-
-        Returns:
-        """
         def request():
             url = f"https://doi.org/{doi}"
             headers = {"Accept": "application/x-bibtex"}
@@ -133,28 +128,21 @@ class CrossRefClient(APIClient):
         try:
             return self._retry_request(request)
         except Exception as e:
+            print(f"Could not retrieve BibTeX: {e}")
             return None
+
 
 class ArXivClient(APIClient):
 
-    """
-
     def __init__(self, rate_limit: int = 20):
-        """
-        Args:
-        """
         super().__init__(rate_limit)
         try:
             import arxiv
             self.arxiv = arxiv
         except ImportError:
+            raise ImportError("arXiv support requires the arxiv package")
 
     def search_by_id(self, arxiv_id: str) -> Optional[Dict]:
-
-        Args:
-
-        Returns:
-        """
         def request():
             search = self.arxiv.Search(id_list=[arxiv_id])
             paper = next(search.results())
@@ -165,16 +153,13 @@ class ArXivClient(APIClient):
             paper = request()
             return self._normalize_result(paper)
         except StopIteration:
+            print(f"arXiv record not found: {arxiv_id}")
             return None
         except Exception as e:
+            print(f"arXiv API error: {e}")
             return None
 
     def search_by_title(self, title: str, max_results: int = 5) -> Optional[Dict]:
-
-        Args:
-
-        Returns:
-        """
         def request():
             search = self.arxiv.Search(
                 query=f'ti:"{title}"',
@@ -191,6 +176,7 @@ class ArXivClient(APIClient):
                 return self._normalize_result(paper)
             return None
         except Exception as e:
+            print(f"arXiv API error: {e}")
             return None
 
     def search(self, arxiv_id: str = None, title: str = None, **kwargs) -> Optional[Dict]:
@@ -201,6 +187,7 @@ class ArXivClient(APIClient):
         return None
 
     def _normalize_result(self, paper) -> Dict:
+
         arxiv_id = paper.entry_id.split('/')[-1]
 
         return {
@@ -217,16 +204,13 @@ class ArXivClient(APIClient):
 
     @staticmethod
     def extract_arxiv_id(text: str) -> Optional[str]:
-
-        Args:
-
-        Returns:
-        """
         import re
+
 
         match = re.search(r'\d{4}\.\d{4,5}', text)
         if match:
             return match.group()
+
 
         match = re.search(r'[a-z-]+/\d{7}', text)
         if match:
@@ -234,26 +218,18 @@ class ArXivClient(APIClient):
 
         return None
 
+
 class SemanticScholarClient(APIClient):
 
-    """
-
     def __init__(self, rate_limit: int = 20):
-        """
-        Args:
-        """
         super().__init__(rate_limit)
         try:
             from semanticscholar import SemanticScholar
             self.sch = SemanticScholar()
         except ImportError:
+            raise ImportError("Semantic Scholar support requires the semanticscholar package")
 
     def search_by_title(self, title: str, max_results: int = 5) -> Optional[Dict]:
-
-        Args:
-
-        Returns:
-        """
         try:
             self.rate_limiter.wait_if_needed()
             results = self.sch.search_paper(title, limit=max_results)
@@ -261,17 +237,14 @@ class SemanticScholarClient(APIClient):
             if not results:
                 return None
 
+
             paper = results[0]
             return self._normalize_result(paper)
         except Exception as e:
+            print(f"Semantic Scholar API error: {e}")
             return None
 
     def search_by_doi(self, doi: str) -> Optional[Dict]:
-
-        Args:
-
-        Returns:
-        """
         try:
             self.rate_limiter.wait_if_needed()
             paper = self.sch.get_paper(f"DOI:{doi}")
@@ -279,6 +252,7 @@ class SemanticScholarClient(APIClient):
                 return self._normalize_result(paper)
             return None
         except Exception as e:
+            print(f"Semantic Scholar API error: {e}")
             return None
 
     def search(self, title: str = None, doi: str = None, **kwargs) -> Optional[Dict]:
@@ -289,9 +263,11 @@ class SemanticScholarClient(APIClient):
         return None
 
     def _normalize_result(self, paper) -> Dict:
+
         authors = []
         if paper.authors:
             authors = [a.name for a in paper.authors]
+
 
         external_ids = paper.externalIds if hasattr(paper, 'externalIds') else {}
         doi = external_ids.get('DOI') if external_ids else None
@@ -310,49 +286,48 @@ class SemanticScholarClient(APIClient):
             'source': 'semantic_scholar'
         }
 
-class CitationAPIManager:
 
-    """
+class CitationAPIManager:
 
     def __init__(self):
         self.crossref = None
         self.arxiv = None
         self.semantic_scholar = None
 
+
         try:
             self.crossref = CrossRefClient()
         except Exception as e:
+            print(f"Could not initialize the Crossref client: {e}")
 
         try:
             self.arxiv = ArXivClient()
         except Exception as e:
+            print(f"Could not initialize the arXiv client: {e}")
 
         try:
             self.semantic_scholar = SemanticScholarClient()
         except Exception as e:
+            print(f"Could not initialize the Semantic Scholar client: {e}")
 
     def verify_citation(self, citation_info: Dict) -> tuple[bool, Optional[str], Optional[Dict]]:
 
-        2. arXiv ID → arXiv
-
-        Args:
-
-        Returns:
-            (exists, api_source, api_data)
-        """
         if 'doi' in citation_info and self.crossref:
             data = self.crossref.search_by_doi(citation_info['doi'])
             if data:
                 return True, 'crossref', data
 
+
         arxiv_id = citation_info.get('arxiv_id')
         if not arxiv_id and 'note' in citation_info:
+
             arxiv_id = ArXivClient.extract_arxiv_id(citation_info['note'])
 
         if arxiv_id and self.arxiv:
             data = self.arxiv.search_by_id(arxiv_id)
             if data:
                 return True, 'arxiv', data
+
 
         if 'title' in citation_info and self.semantic_scholar:
             data = self.semantic_scholar.search_by_title(citation_info['title'])
@@ -362,47 +337,17 @@ class CitationAPIManager:
         return False, None, None
 
     def get_bibtex(self, doi: str) -> Optional[str]:
-
-        Args:
-
-        Returns:
-        """
         if self.crossref:
             return self.crossref.get_bibtex(doi)
         return None
 
+
 # ============================================================================
-# ============================================================================
 
-if __name__ == '__main__':
-    print("-" * 60)
-    crossref = CrossRefClient()
-    result = crossref.search_by_doi("10.48550/arXiv.1706.03762")
-    if result:
-    print()
+#
 
-    print("-" * 60)
-    try:
-        arxiv_client = ArXivClient()
-        result = arxiv_client.search_by_id("1706.03762")
-        if result:
-    except ImportError as e:
-    print()
 
-    print("-" * 60)
-    try:
-        ss_client = SemanticScholarClient()
-        result = ss_client.search_by_title("Attention is All You Need")
-        if result:
-    except ImportError as e:
-    print()
-
-    print("-" * 60)
-    manager = CitationAPIManager()
-    citation_info = {
-        'title': 'Attention is All You Need',
-        'authors': ['Vaswani', 'Shazeer'],
-        'year': '2017'
-    }
-    exists, source, data = manager.verify_citation(citation_info)
-    if exists:
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+    parser.print_help()

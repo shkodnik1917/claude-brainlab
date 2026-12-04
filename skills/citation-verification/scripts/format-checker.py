@@ -1,439 +1,274 @@
 #!/usr/bin/env python3
-"""
-BibTeX and LaTeX Format Checker
-
-    python format-checker.py references.bib
-    python format-checker.py paper.tex --check-latex
-    python format-checker.py references.bib --strict
-"""
+"""Check the structure of BibTeX entries and citation keys used in LaTeX."""
 
 import argparse
-import sys
-import re
-from pathlib import Path
-from typing import Dict, List, Tuple, Optional
+from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
+import re
+import stat
+from tempfile import NamedTemporaryFile
 
-try:
-    import bibtexparser
-    from bibtexparser.bparser import BibTexParser
-    BIBTEX_AVAILABLE = True
-except ImportError:
-    BIBTEX_AVAILABLE = False
 
 class ErrorLevel(Enum):
+    ERROR = "error"
+    WARNING = "warning"
+    INFO = "info"
+
 
 @dataclass
 class FormatError:
     level: ErrorLevel
+    location: str
+    field: str
+    message: str
+    suggestion: str | None = None
+
+
+REQUIRED_FIELDS = {
+    "article": ("author", "title", "journal", "year"),
+    "inproceedings": ("author", "title", "booktitle", "year"),
+    "book": ("title", "publisher", "year"),
+    "incollection": ("author", "title", "booktitle", "publisher", "year"),
+    "inbook": ("author", "title", "chapter", "publisher", "year"),
+    "proceedings": ("title", "year"),
+    "phdthesis": ("author", "title", "school", "year"),
+    "mastersthesis": ("author", "title", "school", "year"),
+    "techreport": ("author", "title", "institution", "year"),
+    "unpublished": ("author", "title", "note"),
+}
+DOI_URL = re.compile(r"^https?://(?:dx\.)?doi\.org/", re.IGNORECASE)
+CITE_COMMAND = re.compile(
+    r"\\(?:cite[pt]?|autocite|parencite|textcite|footcite|nocite)"
+    r"\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^}]+)\}",
+    re.IGNORECASE,
+)
+BIB_COMMAND = re.compile(r"\\(?:bibliography|addbibresource)(?:\[[^\]]*\])?\{([^}]+)\}")
+
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-  %(prog)s references.bib
-  %(prog)s paper.tex --check-latex
-  %(prog)s references.bib --strict --output report.txt
-  %(prog)s references.bib --fix-common
-        """
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input_file", type=Path, help="BibTeX (.bib) or LaTeX (.tex) file")
+    parser.add_argument("--check-latex", action="store_true", help="Compare citation keys with a LaTeX file")
+    parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
+    parser.add_argument("--output", type=Path, help="Save a report to this path")
+    parser.add_argument("--fix-common", action="store_true", help="Normalize DOI URLs and numeric page ranges in the source bibliography")
+    parser.add_argument("--verbose", action="store_true", help="Show suggested fixes")
+    parser.add_argument("--entry-type", help="Only inspect BibTeX entries of this type")
+    return parser, parser.parse_args()
 
-    parser.add_argument(
-        'input_file',
-        type=str,
-    )
 
-    parser.add_argument(
-        '--check-latex',
-        action='store_true',
-    )
-
-    parser.add_argument(
-        '--strict',
-        action='store_true',
-    )
-
-    parser.add_argument(
-        '--output',
-        type=str,
-    )
-
-    parser.add_argument(
-        '--fix-common',
-        action='store_true',
-    )
-
-    parser.add_argument(
-        '--verbose',
-        action='store_true',
-    )
-
-    parser.add_argument(
-        '--entry-type',
-        type=str,
-    )
-
-    return parser.parse_args()
-
-def load_bibtex_file(file_path: str) -> List[Dict]:
-
-    Args:
-
-    Returns:
-
-    Raises:
-    """
-    if not BIBTEX_AVAILABLE:
-
+def load_database(file_path):
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            parser = BibTexParser(common_strings=True)
-            bib_database = bibtexparser.load(f, parser)
-            return bib_database.entries
-    except FileNotFoundError:
-    except Exception as e:
+        import bibtexparser
+        from bibtexparser.bparser import BibTexParser
+    except ImportError as error:
+        raise ValueError("Install bibtexparser 1.x to read BibTeX files") from error
 
-def load_latex_file(file_path: str) -> str:
+    text = Path(file_path).read_text(encoding="utf-8")
+    parser = BibTexParser(common_strings=True, ignore_nonstandard_types=False)
+    database = bibtexparser.loads(text, parser=parser)
+    entry_declaration = re.compile(r"(?im)^\s*@(?!comment\b|string\b|preamble\b)[a-z]+\s*[({]")
+    found_malformed = any(entry_declaration.match(comment) for comment in database.comments)
+    if found_malformed or (not database.entries and entry_declaration.search(text)):
+        raise ValueError(f"A BibTeX entry could not be parsed in {file_path}")
+    return database
 
-    Args:
 
-    Returns:
+def load_bibtex_file(file_path):
+    return load_database(file_path).entries
 
-    Raises:
-    """
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            return f.read()
-    except FileNotFoundError:
-    except Exception as e:
 
-# ============================================================================
-# ============================================================================
+def get_required_fields(entry_type):
+    return REQUIRED_FIELDS.get(entry_type.lower(), ("title",))
 
-def get_required_fields(entry_type: str) -> List[str]:
 
-    Args:
-
-    Returns:
-    """
-    required_fields = {
-        'article': ['author', 'title', 'journal', 'year'],
-        'inproceedings': ['author', 'title', 'booktitle', 'year'],
-        'book': ['title', 'publisher', 'year'],
-        'incollection': ['author', 'title', 'booktitle', 'publisher', 'year'],
-        'inbook': ['author', 'title', 'chapter', 'publisher', 'year'],
-        'proceedings': ['title', 'year'],
-        'phdthesis': ['author', 'title', 'school', 'year'],
-        'mastersthesis': ['author', 'title', 'school', 'year'],
-        'techreport': ['author', 'title', 'institution', 'year'],
-        'manual': ['title'],
-        'misc': ['title'],
-        'unpublished': ['author', 'title', 'note'],
-    }
-    return required_fields.get(entry_type.lower(), ['title'])
-
-def get_optional_fields(entry_type: str) -> List[str]:
-
-    Args:
-
-    Returns:
-    """
-    optional_fields = {
-        'article': ['volume', 'number', 'pages', 'month', 'doi', 'url'],
-        'inproceedings': ['editor', 'volume', 'series', 'pages', 'address',
-                         'month', 'organization', 'publisher', 'doi', 'url'],
-        'book': ['author', 'editor', 'volume', 'series', 'address',
-                'edition', 'month', 'isbn', 'doi', 'url'],
-    }
-    return optional_fields.get(entry_type.lower(), [])
-
-def check_entry_structure(entry: Dict) -> List[FormatError]:
-
-    Args:
-
-    Returns:
-    """
+def check_entry_structure(entry):
+    location = f"entry:{entry.get('ID', 'unknown')}"
+    if not entry.get("ENTRYTYPE"):
+        return [FormatError(ErrorLevel.ERROR, location, "ENTRYTYPE", "Missing entry type")]
     errors = []
-
-    if 'ENTRYTYPE' not in entry:
-        errors.append(FormatError(
-            level=ErrorLevel.ERROR,
-            location=f"entry:{entry.get('ID', 'unknown')}",
-            field='ENTRYTYPE',
-        ))
-        return errors
-
-    if 'ID' not in entry or not entry['ID'].strip():
-        errors.append(FormatError(
-            level=ErrorLevel.ERROR,
-            location="entry:unknown",
-            field='ID',
-        ))
-
-    entry_type = entry.get('ENTRYTYPE', '')
-    required = get_required_fields(entry_type)
-    for field in required:
-        if field not in entry or not entry[field].strip():
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{entry.get('ID', 'unknown')}",
-                field=field,
-            ))
-
+    if not entry.get("ID", "").strip():
+        errors.append(FormatError(ErrorLevel.ERROR, location, "ID", "Missing citation key"))
+    for field in get_required_fields(entry["ENTRYTYPE"]):
+        if not entry.get(field, "").strip():
+            errors.append(FormatError(ErrorLevel.ERROR, location, field, "Missing required field"))
     return errors
 
-def check_field_formats(entry: Dict) -> List[FormatError]:
 
-    Args:
-
-    Returns:
-    """
+def check_field_formats(entry):
+    location = f"entry:{entry.get('ID', 'unknown')}"
     errors = []
-    entry_id = entry.get('ID', 'unknown')
-
-    if 'year' in entry:
-        year = entry['year'].strip()
-        if not year.isdigit():
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{entry_id}",
-                field='year',
-            ))
-        elif len(year) != 4:
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{entry_id}",
-                field='year',
-            ))
-        else:
-            year_int = int(year)
-            if year_int < 1900 or year_int > 2030:
-                errors.append(FormatError(
-                    level=ErrorLevel.WARNING,
-                    location=f"entry:{entry_id}",
-                    field='year',
-                ))
-
-    if 'doi' in entry:
-        doi = entry['doi'].strip()
-        if not doi.startswith('10.'):
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{entry_id}",
-                field='doi',
-            ))
-        if 'doi.org' in doi or 'dx.doi.org' in doi:
-            errors.append(FormatError(
-                level=ErrorLevel.WARNING,
-                location=f"entry:{entry_id}",
-                field='doi',
-            ))
-
-    if 'author' in entry:
-        author = entry['author'].strip()
-        if not author:
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{entry_id}",
-                field='author',
-            ))
-        elif ' and ' in author:
-            authors = author.split(' and ')
-            formats = []
-            for a in authors:
-                if ',' in a:
-                    formats.append('last_first')  # "Last, First"
-                else:
-                    formats.append('first_last')  # "First Last"
-
-            if len(set(formats)) > 1:
-                errors.append(FormatError(
-                    level=ErrorLevel.WARNING,
-                    location=f"entry:{entry_id}",
-                    field='author',
-                ))
-
-    if 'pages' in entry:
-        pages = entry['pages'].strip()
-        if '-' in pages and '--' not in pages:
-            errors.append(FormatError(
-                level=ErrorLevel.INFO,
-                location=f"entry:{entry_id}",
-                field='pages',
-            ))
-
-    if 'url' in entry:
-        url = entry['url'].strip()
-        if not url.startswith(('http://', 'https://')):
-            errors.append(FormatError(
-                level=ErrorLevel.WARNING,
-                location=f"entry:{entry_id}",
-                field='url',
-            ))
-
+    year = entry.get("year", "").strip()
+    if "year" in entry:
+        if not re.fullmatch(r"[0-9]{4}", year):
+            errors.append(FormatError(ErrorLevel.ERROR, location, "year", "Expected four digits"))
+        elif not 1900 <= int(year) <= 2030:
+            errors.append(FormatError(ErrorLevel.WARNING, location, "year", "Year is outside the expected range"))
+    doi = entry.get("doi", "").strip()
+    if DOI_URL.match(doi):
+        errors.append(FormatError(ErrorLevel.WARNING, location, "doi", "Contains a URL prefix", "Keep only the DOI"))
+    elif "doi" in entry and not doi.startswith("10."):
+        errors.append(FormatError(ErrorLevel.ERROR, location, "doi", "Expected a DOI starting with 10."))
+    author = entry.get("author", "").strip()
+    if author:
+        styles = {"," in name for name in author.split(" and ")}
+        if len(styles) > 1:
+            errors.append(FormatError(ErrorLevel.WARNING, location, "author", "Mixed author name formats"))
+    if re.fullmatch(r"[0-9]+\s*-\s*[0-9]+", entry.get("pages", "").strip()):
+        errors.append(FormatError(ErrorLevel.INFO, location, "pages", "Use a double hyphen for a page range"))
+    if "url" in entry and not entry["url"].strip().startswith(("http://", "https://")):
+        errors.append(FormatError(ErrorLevel.WARNING, location, "url", "Expected an HTTP or HTTPS URL"))
     return errors
 
-def check_consistency(entries: List[Dict]) -> List[FormatError]:
 
-    Args:
-
-    Returns:
-    """
-    errors = []
-
-    ids = [e.get('ID', '') for e in entries]
-    duplicates = [id for id in ids if ids.count(id) > 1]
-    if duplicates:
-        for dup_id in set(duplicates):
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"entry:{dup_id}",
-                field='ID',
-            ))
-
-    author_formats = {}
-    for entry in entries:
-        if 'author' in entry and ' and ' in entry['author']:
-            entry_id = entry.get('ID', 'unknown')
-            authors = entry['author'].split(' and ')
-            for author in authors:
-                if ',' in author:
-                    author_formats[entry_id] = 'last_first'
-                else:
-                    author_formats[entry_id] = 'first_last'
-                break
-
-    if len(set(author_formats.values())) > 1:
-        errors.append(FormatError(
-            level=ErrorLevel.WARNING,
-            location="global",
-            field='author',
-        ))
-
+def check_consistency(entries):
+    counts = Counter(entry.get("ID") for entry in entries if entry.get("ID"))
+    errors = [
+        FormatError(ErrorLevel.ERROR, f"entry:{key}", "ID", "Duplicate citation key")
+        for key, count in sorted(counts.items()) if count > 1
+    ]
+    styles = {"," in entry["author"].split(" and ", 1)[0] for entry in entries if entry.get("author")}
+    if len(styles) > 1:
+        errors.append(FormatError(ErrorLevel.WARNING, "global", "author", "Mixed author name formats across entries"))
     return errors
 
-# ============================================================================
-# ============================================================================
 
-def extract_latex_citations(tex_content: str) -> List[str]:
+def extract_latex_citations(tex_content):
+    uncommented = re.sub(r"(?<!\\)%[^\n]*", "", tex_content)
+    return list(dict.fromkeys(
+        key.strip() for group in CITE_COMMAND.findall(uncommented)
+        for key in group.split(",") if key.strip()
+    ))
 
-    Args:
 
-    Returns:
-    """
-    cite_pattern = r'\\cite(?:\[[^\]]*\])?(?:\[[^\]]*\])?\{([^}]+)\}'
-    citations = re.findall(cite_pattern, tex_content)
-
-    all_keys = []
-    for cite in citations:
-        keys = [k.strip() for k in cite.split(',')]
-        all_keys.extend(keys)
-
-def check_latex_consistency(tex_keys: List[str], bib_keys: List[str]) -> List[FormatError]:
-
-    Args:
-
-    Returns:
-    """
-    errors = []
-
-    tex_set = set(tex_keys)
-    bib_set = set(bib_keys)
-
-    undefined = tex_set - bib_set
-    if undefined:
-        for key in sorted(undefined):
-            errors.append(FormatError(
-                level=ErrorLevel.ERROR,
-                location=f"latex:cite",
-                field=key,
-            ))
-
-    unused = bib_set - tex_set
-    if unused:
-        for key in sorted(unused):
-            errors.append(FormatError(
-                level=ErrorLevel.WARNING,
-                location=f"bibtex:entry",
-                field=key,
-            ))
-
+def check_latex_consistency(tex_keys, bib_keys):
+    cited = set(tex_keys)
+    available = set(bib_keys)
+    errors = [
+        FormatError(ErrorLevel.ERROR, "LaTeX", key, "Undefined citation")
+        for key in sorted(cited - available - {"*"})
+    ]
+    if "*" not in cited:
+        errors.extend(
+            FormatError(ErrorLevel.WARNING, "BibTeX", key, "Unused citation")
+            for key in sorted(available - cited)
+        )
     return errors
 
-# ============================================================================
-# ============================================================================
 
-def print_errors(errors: List[FormatError], verbose: bool = False):
+def resolve_inputs(input_file, check_latex):
+    suffix = input_file.suffix.lower()
+    if suffix == ".bib":
+        tex = input_file.with_suffix(".tex") if check_latex else None
+        return [input_file], tex, tex.read_text(encoding="utf-8") if tex else None
+    if suffix != ".tex":
+        raise ValueError("Expected a .bib or .tex input file")
+    tex_content = input_file.read_text(encoding="utf-8")
+    uncommented = re.sub(r"(?<!\\)%[^\n]*", "", tex_content)
+    bibs = []
+    for group in BIB_COMMAND.findall(uncommented):
+        for name in group.split(","):
+            if name.strip():
+                candidate = input_file.parent / name.strip()
+                if candidate.suffix.lower() != ".bib":
+                    candidate = candidate.with_name(candidate.name + ".bib")
+                bibs.append(candidate)
+    if not bibs:
+        bibs = [input_file.with_suffix(".bib")]
+    return list(dict.fromkeys(bibs)), input_file, tex_content
 
-    Args:
-    """
-    if not errors:
+
+def check_report_path(output, sources, tex_path):
+    if not output:
         return
+    inputs = {path.resolve() for path in sources}
+    if tex_path:
+        inputs.add(tex_path.resolve())
+    if output.resolve() in inputs or (
+        output.exists() and any(path.exists() and output.samefile(path) for path in inputs)
+    ):
+        raise ValueError("The report path must differ from the input files")
 
-    errors_by_level = {
-        ErrorLevel.ERROR: [],
-        ErrorLevel.WARNING: [],
-        ErrorLevel.INFO: []
-    }
 
-    for error in errors:
-        errors_by_level[error.level].append(error)
-
-    print("\n" + "="*60)
-    print("="*60)
-    print("="*60)
-
-    for level in [ErrorLevel.ERROR, ErrorLevel.WARNING, ErrorLevel.INFO]:
-        level_errors = errors_by_level[level]
-        if not level_errors:
-            continue
-
-        level_symbol = {
-            ErrorLevel.ERROR: "❌",
-            ErrorLevel.WARNING: "⚠️",
-            ErrorLevel.INFO: "ℹ️"
-        }[level]
-
-        print(f"\n{level_symbol} {level.value.upper()} ({len(level_errors)}):\n")
-
-        for error in level_errors:
-            print(f"  [{error.location}]", end="")
-            if error.field:
-                print(f" {error.field}:", end="")
-            print(f" {error.message}")
-
-            if verbose and error.suggestion:
-            print()
-
-def generate_report(errors: List[FormatError], output_file: str):
-
-    Args:
-    """
-    errors_by_level = {
-        ErrorLevel.ERROR: [],
-        ErrorLevel.WARNING: [],
-        ErrorLevel.INFO: []
-    }
-
-    for error in errors:
-        errors_by_level[error.level].append(error)
-
-    with open(output_file, 'w', encoding='utf-8') as f:
-
-        for level in [ErrorLevel.ERROR, ErrorLevel.WARNING, ErrorLevel.INFO]:
-            level_errors = errors_by_level[level]
-            if not level_errors:
+def fix_common(entries):
+    changed = False
+    for entry in entries:
+        for field in ("doi", "pages"):
+            value = entry.get(field)
+            if value is None:
                 continue
+            if field == "doi":
+                fixed = DOI_URL.sub("", value.strip())
+            else:
+                fixed = re.sub(r"^([0-9]+)\s*-\s*([0-9]+)$", r"\1--\2", value.strip())
+            if fixed != value:
+                entry[field] = fixed
+                changed = True
+    return changed
 
-            level_name = {
-            }[level]
 
-            f.write(f"## {level_name} ({len(level_errors)})\n\n")
+def write_database(path, database):
+    import bibtexparser
 
-            for error in level_errors:
-                f.write(f"### [{error.location}]")
-                if error.field:
-                    f.write(f" {error.field}")
-                f.write("\n\n")
-                if error.suggestion:
+    path = path.resolve()
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            bibtexparser.dump(database, handle)
+            handle.close()
+            temporary.chmod(stat.S_IMODE(path.stat().st_mode))
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def format_report(errors, verbose=False):
+    if not errors:
+        return "No citation format issues found."
+    lines = []
+    for error in errors:
+        lines.append(f"{error.level.value.upper()} [{error.location}] {error.field}: {error.message}")
+        if verbose and error.suggestion:
+            lines.append(f"  {error.suggestion}")
+    return "\n".join(lines)
+
+
+def main():
+    parser, args = parse_arguments()
+    try:
+        sources, tex_path, tex_content = resolve_inputs(args.input_file, args.check_latex)
+        check_report_path(args.output, sources, tex_path)
+        databases = [(path, load_database(path)) for path in sources]
+        all_entries = [entry for _, database in databases for entry in database.entries]
+        chosen = []
+        for path, database in databases:
+            entries = [
+                entry for entry in database.entries
+                if not args.entry_type or entry.get("ENTRYTYPE", "").casefold() == args.entry_type.casefold()
+            ]
+            if args.fix_common and fix_common(entries):
+                write_database(path, database)
+            chosen.extend(entries)
+        errors = check_consistency(chosen)
+        for entry in chosen:
+            errors.extend(check_entry_structure(entry))
+            errors.extend(check_field_formats(entry))
+        if tex_content is not None:
+            errors.extend(check_latex_consistency(
+                extract_latex_citations(tex_content), [entry["ID"] for entry in all_entries if "ID" in entry],
+            ))
+        print(format_report(errors, args.verbose))
+        if args.output:
+            args.output.write_text(f"# Citation Format Report\n\n{format_report(errors, True)}\n", encoding="utf-8")
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    return int(any(
+        error.level is ErrorLevel.ERROR or args.strict and error.level is ErrorLevel.WARNING
+        for error in errors
+    ))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

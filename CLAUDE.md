@@ -23,7 +23,7 @@ the repository that owns the claim, with links to the evidence.
 - Prefer a project wing when available. The legacy archive wing is `conversations`.
 
 ## Changes
-- Витрина `lab-atlas` удалена 15-10-2026 вместе со своей службой; её план выпуска лежит в архиве на машине владельца. Работы по ней нет.
+- The public Atlas is the static site in `docs/lab-showcase/`. Its registry describes a dated snapshot.
 - Lab Atlas item 7 (`c84ded2`) means a team of people for testing, not a CLI command. The owner explicitly deferred it on 2026-09-08: no agent may take it until the owner resumes it. `scripts/lab_check.py`, created for it from a misunderstanding, was removed 19-10-2026 at the owner's word.
 - Read and understand relevant code first. Explain your understanding in 2 to 3 sentences before changing it.
 - If a change touches more than 3 files or has architectural impact, outline the plan and wait for confirmation.

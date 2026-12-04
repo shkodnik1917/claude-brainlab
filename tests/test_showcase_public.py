@@ -48,3 +48,20 @@ def test_current_branch_links_resolve():
             text = path.read_text(encoding="utf-8")
             for link in current_link.findall(text):
                 assert (ROOT / unquote(link)).exists(), (path.relative_to(ROOT), link)
+
+
+def test_retired_migration_notes_are_outside_registry():
+    retired = (
+        "docs/architecture.md",
+        "docs/gitlab-layout.md",
+        "docs/gitlab-migration.md",
+        "docs/gitlab-structure-proposal.md",
+    )
+    for path in (
+        SHOWCASE / "data/atlas-public.js",
+        SHOWCASE / "en/data/atlas-public.js",
+        ROOT / "docs/show/data/atlas-public.js",
+    ):
+        registry = path.read_text(encoding="utf-8")
+        for note in retired:
+            assert note not in registry, (path.relative_to(ROOT), note)

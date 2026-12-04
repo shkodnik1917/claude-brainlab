@@ -9,6 +9,8 @@ version: 0.1.0
 
 A reference guide for citation verification in academic paper writing, providing verification principles and best practices.
 
+Run the [bundled local checks](scripts/README.md) to catch missing BibTeX fields and undefined LaTeX keys. Open the source itself to verify the cited claim.
+
 **Core Principle**: Proactively verify every citation during the writing process using WebSearch and Google Scholar.
 
 ## Core Problems
@@ -25,7 +27,7 @@ These issues can lead to:
 - Damage to academic reputation
 - Reviewers questioning research rigor
 
-**Special risk with AI-assisted writing**: AI-generated citations have approximately 40% error rate; every citation must be verified via WebSearch.
+Check generated citations against the publication or another primary record before adding them.
 
 ## Verification Principles
 
@@ -43,14 +45,13 @@ This skill provides verification principles based on WebSearch and Google Schola
 
 **Why Google Scholar**:
 - Most comprehensive academic literature coverage
-- Provides citation count (credibility indicator)
 - Directly provides BibTeX format
 - Free and no API required
 
 **Verification steps**:
 1. WebSearch query: `"site:scholar.google.com [paper title] [first author]"`
 2. Confirm the paper appears in results
-3. Check citation count (abnormally low counts may indicate issues)
+3. Open the publisher or repository record and verify the title, authors, venue, and year.
 4. Click "Cite" to get BibTeX
 
 ### 3. Information Matching Verification
