@@ -2,7 +2,7 @@
 """
 Export Claude session conversation to readable markdown.
 Called from SessionEnd hook with JSON on stdin.
-Saves to ~/.claude/logs/conversations/YYYY-MM-DD_<slug>.md
+Saves to logs/conversations/YYYY-MM-DD_<slug>.md under the Claude profile,
 where <slug> is derived from the first real user message.
 """
 
@@ -180,16 +180,18 @@ def main():
 
     session_id = hook_input.get("session_id", "unknown")
     transcript_path = hook_input.get("transcript_path", "")
-    cwd = hook_input.get("cwd", os.getcwd())
+    cwd = hook_input.get("cwd") or os.getcwd()
     project = Path(cwd).name if cwd else "unknown"
+    profile = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
 
     # Fallback: find transcript by session_id
     if not transcript_path or not Path(transcript_path).exists():
-        home = Path.home()
-        project_key = cwd.replace("/", "-").lstrip("-")
-        candidate = home / ".claude" / "projects" / project_key / f"{session_id}.jsonl"
-        if candidate.exists():
-            transcript_path = str(candidate)
+        project_key = cwd.replace("/", "-")
+        for key in (project_key, project_key.lstrip("-")):
+            candidate = profile / "projects" / key / f"{session_id}.jsonl"
+            if candidate.is_file():
+                transcript_path = str(candidate)
+                break
 
     if not transcript_path:
         sys.exit(0)
@@ -198,7 +200,7 @@ def main():
     if not content:
         sys.exit(0)
 
-    out_dir = Path.home() / ".claude" / "logs" / "conversations"
+    out_dir = profile / "logs" / "conversations"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     date_prefix = datetime.now().strftime("%Y-%m-%d")

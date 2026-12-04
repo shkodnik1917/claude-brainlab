@@ -317,6 +317,8 @@ if os.path.exists(dst):
     if isinstance(previous.get("env"), dict):
         defaults = data.get("env", {})
         data["env"] = {**defaults, **previous["env"]}
+        if "CLAUDE_CONFIG_DIR" in defaults:
+            data["env"]["CLAUDE_CONFIG_DIR"] = defaults["CLAUDE_CONFIG_DIR"]
         legacy_editor = str(pathlib.Path.home() / ".claude/scripts/editor.sh")
         if "EDITOR" in defaults and previous["env"].get("EDITOR") == legacy_editor:
             data["env"]["EDITOR"] = defaults["EDITOR"]

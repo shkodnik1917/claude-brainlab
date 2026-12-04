@@ -38,6 +38,7 @@ Checkpoint markers track requests only; the agent must read back writes.
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -61,7 +62,9 @@ SAVE_INTERVAL = 10
 #: Давай максимально маленький хук сделаем, потому что агенту одна и та же инфа поступает
 #: постоянно». Замеры по пути: 3798 знаков ответа → 1794 → столько, сколько занимает сама
 #: подсказка классификатора.
-RULE = "~/.claude/rules/checkpoint.md"
+PROFILE_DIR = os.environ.get("CLAUDE_CONFIG_DIR")
+PROFILE = Path(PROFILE_DIR).expanduser() if PROFILE_DIR else Path.home() / ".claude"
+RULE = str(PROFILE / "rules" / "checkpoint.md") if PROFILE_DIR else "~/.claude/rules/checkpoint.md"
 
 
 def _text_of(content: object) -> str:
@@ -250,7 +253,7 @@ def unwrapped_runs(transcript: str, cwd: str) -> list[str]:
 def red_proposals(cwd: str) -> list[str]:
     """Открытые предложения с красными воротами. Один запрос на клон, без модели."""
     try:
-        place = Path.home() / ".claude" / "hooks" / "lab-where-am-i.py"
+        place = PROFILE / "hooks" / "lab-where-am-i.py"
         if not place.is_file():
             return []
         spec = importlib.util.spec_from_file_location("lab_where_am_i_mr", place)
@@ -272,7 +275,7 @@ def red_proposals(cwd: str) -> list[str]:
 
 def _lab_hook():
     """Хук начала сессии как библиотека: он уже умеет находить клоны, и дублировать нечего."""
-    place = Path.home() / ".claude" / "hooks" / "lab-where-am-i.py"
+    place = PROFILE / "hooks" / "lab-where-am-i.py"
     if not place.is_file():
         return None
     spec = importlib.util.spec_from_file_location("lab_where_am_i_git", place)
@@ -423,7 +426,7 @@ def nesohranennoe(cwd: str, transcript: str = "") -> list[str]:
     return out
 
 
-ROUTER = Path.home() / ".claude" / "scripts" / "jev_route.py"
+ROUTER = PROFILE / "scripts" / "jev_route.py"
 
 
 def last_turn_text(transcript: str) -> str:

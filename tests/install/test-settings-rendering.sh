@@ -113,7 +113,11 @@ cat > "$home/settings.json" <<'EOF'
     "zotero": {"env": {"ZOTERO_API_KEY": "stale-zotero-test"}},
     "lab-knowledge": {"command": "retired"}
   },
-  "env": {"CUSTOM_VARIABLE": "keep", "CLAUDE_CODE_SUBAGENT_MODEL": "custom"},
+  "env": {
+    "CUSTOM_VARIABLE": "keep",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "custom",
+    "CLAUDE_CONFIG_DIR": "/old-profile"
+  },
   "enabledPlugins": {"example@example": true}
 }
 EOF
@@ -162,6 +166,7 @@ assert shlex.split(settings["statusLine"]["command"]) == ["python3", str(home / 
 assert settings["env"]["EDITOR"] == str(home / "scripts/editor.sh")
 assert settings["env"]["CUSTOM_VARIABLE"] == "keep"
 assert settings["env"]["CLAUDE_CODE_SUBAGENT_MODEL"] == "custom"
+assert settings["env"]["CLAUDE_CONFIG_DIR"] == str(home)
 assert settings["enabledPlugins"] == {"example@example": True}
 servers = settings["mcpServers"]
 assert servers["plane"]["env"]["PLANE_API_KEY"] == "new-p"

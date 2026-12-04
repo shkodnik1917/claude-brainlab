@@ -22,7 +22,7 @@ try {
   // Use default empty object
 }
 
-const userPrompt = input.user_prompt || '';
+const userPrompt = input.prompt || input.user_prompt || '';
 const cwd = input.cwd || process.cwd();
 
 // Check if it is a slash command (escape)
@@ -40,12 +40,12 @@ if (userPrompt.startsWith('/')) {
   }
 }
 
-const homeDir = os.homedir();
+const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 
 // Dynamically collect skill list
 function collectSkills() {
   const skills = [];
-  const skillsDir = path.join(homeDir, '.claude', 'skills');
+  const skillsDir = path.join(configDir, 'skills');
 
   // 1. Collect local skills
   if (fs.existsSync(skillsDir)) {
@@ -59,7 +59,7 @@ function collectSkills() {
   }
 
   // 2. Collect plugin skills
-  const pluginsCache = path.join(homeDir, '.claude', 'plugins', 'cache');
+  const pluginsCache = path.join(configDir, 'plugins', 'cache');
 
   if (fs.existsSync(pluginsCache)) {
     const marketplaces = fs.readdirSync(pluginsCache, { withFileTypes: true })
