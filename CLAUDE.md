@@ -1,10 +1,11 @@
 # Unified Agent Rules
 
-## Прежде всего
+## Lab Knowledge
 
-Перед любой работой с базой знаний лаборатории прочитай **`ЗАЧЕМ.md`** в корне этого
-репозитория. Там записано, что мы строим и почему, словами владельца. Без этого агент
-чинит форму вместо сути и повторяет то, что уже было сказано много раз.
+Before working in the shared knowledge base, use
+[`lab-knowledge`](skills/lab-knowledge/SKILL.md) and read the relevant rules in
+the lab handbook at `~/brainlab/handbook/canon.md`. Review research changes in
+the repository that owns the claim, with links to the evidence.
 
 
 ## Core

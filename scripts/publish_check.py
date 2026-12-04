@@ -47,14 +47,11 @@ PERSONAL = (
 
 def changed(remote: str, branch: str) -> str:
     """Добавляемые строки относительно того, что на удалённом уже лежит."""
-    try:
-        subprocess.run(["git", "fetch", "-q", remote], check=False, timeout=60)
-        span = f"{remote}/{branch}..HEAD"
-        out = subprocess.run(["git", "diff", span], capture_output=True, text=True,
-                             timeout=120).stdout
-    except (OSError, subprocess.SubprocessError) as failure:
-        print(f"не сравнить с {remote}: {failure}", file=sys.stderr)
-        return ""
+    subprocess.run(["git", "fetch", "-q", "--prune", remote],
+                   check=True, timeout=60, capture_output=True)
+    span = f"refs/remotes/{remote}/{branch}..HEAD"
+    out = subprocess.run(["git", "diff", span, "--"], check=True,
+                         capture_output=True, text=True, timeout=120).stdout
     return "\n".join(line[1:] for line in out.splitlines()
                      if line.startswith("+") and not line.startswith("+++"))
 
@@ -84,15 +81,26 @@ def main() -> int:
     parser.add_argument("--remote", action="append", default=None)
     parser.add_argument("--branch", default=None)
     asked = parser.parse_args()
-    branch = asked.branch or subprocess.run(
-        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-        capture_output=True, text=True).stdout.strip()
-    remotes = asked.remote or subprocess.run(
-        ["git", "remote"], capture_output=True, text=True).stdout.split()
+    try:
+        branch = asked.branch or subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], check=True,
+            capture_output=True, text=True).stdout.strip()
+        remotes = asked.remote or subprocess.run(
+            ["git", "remote"], check=True, capture_output=True, text=True).stdout.split()
+    except (OSError, subprocess.SubprocessError) as failure:
+        print(f"Cannot determine the publication target: {failure}", file=sys.stderr)
+        return 2
+    if not remotes:
+        print("Cannot verify publication: no Git remote configured.", file=sys.stderr)
+        return 2
 
     found: list[str] = []
     for remote in remotes:
-        text = changed(remote, branch)
+        try:
+            text = changed(remote, branch)
+        except (OSError, subprocess.SubprocessError) as failure:
+            print(f"Cannot verify {remote}/{branch}: {failure}", file=sys.stderr)
+            return 2
         if not text:
             continue
         for name, shape in SECRETS:

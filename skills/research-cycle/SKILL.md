@@ -1,7 +1,7 @@
 ---
 name: research-cycle
 description: Use when designing a research check, interpreting new evidence, or choosing the next test across results. Skip routine monitoring and implementation.
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Research Cycle
@@ -11,6 +11,10 @@ Use the parts needed for the current scientific decision inside the existing tas
 Reuse the current question, protocol, sources, and analysis already available. Fill decision-relevant gaps; do not rewrite complete material into a new template. A few sentences in the existing task or research note may be enough. No separate checklist, table, report, acceptance receipt, reviewer team, or explanation of skipped steps is required by this skill.
 
 ## Before a new or materially changed check
+
+For a proposed scientific contribution, write the result you would want another researcher to use. Identify the mechanism and closest competing explanation or prior method. State what observable should transfer when a model, data distribution, or budget changes, what may change with the setting, and what observation would reject the mechanism. A useful scoped claim can give a boundary or failure condition. Choose the transfer shift that tests the mechanism and keep its predictor or method fixed across the check. Changes required by the protocol, such as units or scale normalization, should be specified up front.
+
+Use dataset names, depth counts, and resource settings to instantiate the test. If the result would only rank those choices, use it as a baseline, replication, or exploratory diagnostic. A promising local result motivates a cheap intervention that separates the proposed mechanism from the alternative. Expand a costly series after that separation or when mapping the boundary is itself the scientific question. Apply this standard when choosing a research direction or proposing an experiment, including autonomous continuation. Routine validation and monitoring keep their existing scope.
 
 Identify the question, plausible alternative explanation, observation that distinguishes them, controls, comparison unit, authorized budget, and decision rule. Reuse an existing specification when these are already clear. Fix the rule before examining results; label retrospective or exploratory analyses honestly.
 
