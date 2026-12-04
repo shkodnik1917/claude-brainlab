@@ -1,5 +1,5 @@
 {
-  "Восемь этапов, 76 навыков, 15 агентов и 10 хуков в одном цикле. Агенты читают литературу, ночью ставят прогоны и пишут черновики, детерминированный код проверяет каждое число, человек принимает результат. Нажмите на этап — откроются инструменты.": "Eight stages, 76 skills, 15 agents and 10 hooks in one loop. Agents read the literature, launch runs overnight and draft text; deterministic code checks every number; a human accepts the result. Click a stage to see its tools.",
+  "Восемь этапов работы, от чтения статей до публикации результатов. На карте показаны инструменты из снимка лабораторной обвязки. Нажмите на этап, чтобы увидеть его инструменты.": "Eight stages, from reading papers to publishing results. The map shows tools from a snapshot of the lab setup. Choose a stage to see its tools.",
   "Карта исследовательской работы BRAIn Lab: агенты, база знаний в GitLab, сетап": "BRAIn Lab research map: agents, a GitLab knowledge base, the harness",
   "база знаний лаборатории: утверждения · прогоны · литература · предложения": "the lab knowledge base: claims · runs · literature · proposals",
   "Например: разобрать созвон, Hermes, rebuttal…": "Try: process a meeting, Hermes, rebuttal…",
@@ -27,5 +27,6 @@
   "знание": "knowledge",
   "Гермес": "Hermes",
   "Язык": "Language",
-  ">Показ</a>": ">Lab walkthrough (Russian)</a>"
+  ">Показ</a>": ">Lab walkthrough (Russian)</a>",
+  "aria-label=\"Карта исследовательской работы\"": "aria-label=\"Research workflow map\""
 }

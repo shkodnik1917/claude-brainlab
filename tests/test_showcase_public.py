@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOWCASE = ROOT / "docs" / "lab-showcase"
@@ -36,3 +37,14 @@ def test_no_base_snapshots_shipped():
 
 def test_english_build_is_current():
     subprocess.run(["node", "scripts/build_showcase_locales.cjs", "--check"], cwd=ROOT, check=True)
+
+
+def test_current_branch_links_resolve():
+    current_link = re.compile(
+        r'https://github\.com/shkodnik1917/claude-brainlab/(?:blob|tree)/main/([^\s"\x27\x60\\#?)]+)'
+    )
+    for site in (SHOWCASE, ROOT / "docs" / "show"):
+        for path in site.rglob("*.js"):
+            text = path.read_text(encoding="utf-8")
+            for link in current_link.findall(text):
+                assert (ROOT / unquote(link)).exists(), (path.relative_to(ROOT), link)

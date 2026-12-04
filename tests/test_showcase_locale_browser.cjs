@@ -15,6 +15,14 @@ fs.mkdirSync(evidence,{recursive:true});
   const url=new URL(request.url());
   if(url.protocol.startsWith("http") && (url.origin!==new URL(base).origin || /\/api\/|8799|8001/.test(url.pathname)))violations.push(request.url());
  });
+ async function openEnglish(route,selector){
+  const url=`${base}?lang=en${route?`#${route}`:''}`;
+  try{
+   await page.goto(url);await page.waitForSelector(selector);
+  }catch(error){
+   throw new Error(`Atlas route ${url} did not render ${selector}`,{cause:error});
+  }
+ }
  async function inspect(label){
   const result=await page.evaluate(()=>{
    const russian=[];
@@ -38,23 +46,30 @@ fs.mkdirSync(evidence,{recursive:true});
   await page.goto(base);await page.waitForSelector('.loop-node');
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
   await inspect('English default');
-  const routes=await page.evaluate(()=>[...window.RESEARCH_LOOP.processes.map(p=>p.id),'memory','surface/obsidian','surface/mempalace','surface/tasks',...window.SYSTEM_EXAMPLES.journeys.map(j=>`examples/${j.id}/${j.stages[0].id}`)]);
+  const routes=await page.evaluate(()=>[...window.RESEARCH_LOOP.processes.map(p=>p.id),'memory','surface/obsidian','surface/mempalace','surface/tasks']);
   for(const route of routes){
-   await page.goto(`${base}?lang=en#${route}`);await page.waitForSelector('#process-view:not([hidden]),#examples-view:not([hidden])');
+   await openEnglish(route,'#process-view:not([hidden])');
    await page.locator('details').evaluateAll(xs=>xs.forEach(x=>x.open=true));await inspect(route);
   }
-  await page.goto(`${base}?lang=en#memory`);await page.waitForSelector('[data-record]');
+  // Legacy example URLs now open the overview and retain their language.
+  const examples=await page.evaluate(()=>window.SYSTEM_EXAMPLES.journeys.map(j=>`examples/${j.id}/${j.stages[0].id}`));
+  for(const route of examples){
+   await openEnglish(route,'#overview:not([hidden])');await inspect(`${route} fallback`);
+  }
+  await openEnglish('memory','[data-record]');
   const records=await page.locator('[data-record]').evaluateAll(xs=>[...new Set(xs.map(x=>x.dataset.record))]);
   for(const record of records){await page.locator(`[data-record="${record}"]`).first().click();await inspect(`record guide ${record}`);await page.keyboard.press('Escape')}
   const tools=await page.evaluate(()=>window.RESEARCH_LOOP.processes.flatMap(p=>p.tools.map(t=>`${p.id}/${t.id}`)));
   for(const route of tools){
-   await page.goto(`${base}?lang=en#${route}`);await page.waitForSelector('.skill-dialog[open]');
+   const tool=route.split('/').at(-1);
+   const dossier=`[id="tool-${tool}"]`;
+   await openEnglish(route,`dialog[open] ${dossier},[data-node="tool:${tool}"][aria-pressed="true"],details${dossier}[open]`);
    await page.locator('dialog[open] details').evaluateAll(xs=>xs.forEach(x=>x.open=true));await inspect(route);
   }
   for(const width of [375,560,640,768,1024,1440]){
    await page.setViewportSize({width,height:900});
    for(const route of ['','literature','memory','surface/obsidian','surface/tasks']){
-    await page.goto(`${base}?lang=en#${route}`);await page.waitForSelector(route?'#process-view:not([hidden])':'.loop-node');await inspect(`${width}px ${route||'home'}`);
+    await openEnglish(route,route?'#process-view:not([hidden])':'.loop-node');await inspect(`${width}px ${route||'home'}`);
     const bounds=await page.locator('.topbar').evaluate(header=>{const h=header.getBoundingClientRect();return [...header.children].filter(x=>x.checkVisibility()).every(x=>{const b=x.getBoundingClientRect();return b.top>=h.top&&b.bottom<=h.bottom+1})});
     assert(bounds,`${width}px header contains every control`);
    }

@@ -45,15 +45,18 @@ const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.cla
 // Dynamically collect skill list
 function collectSkills() {
   const skills = [];
-  const skillsDir = path.join(configDir, 'skills');
   const skillNames = directory => fs.readdirSync(directory)
     .filter(name => fs.existsSync(path.join(directory, name, 'SKILL.md')));
+  const skillDirs = new Set([path.join(configDir, 'skills')]);
+  for (let folder = path.resolve(cwd); folder !== os.homedir() && folder !== path.dirname(folder);
+    folder = path.dirname(folder)) {
+    skillDirs.add(path.join(folder, '.claude', 'skills'));
+    if (fs.existsSync(path.join(folder, '.git'))) break;
+  }
 
-  // 1. Collect local skills
-  if (fs.existsSync(skillsDir)) {
-    for (const skillName of skillNames(skillsDir)) {
-      skills.push(skillName);
-    }
+  // 1. Collect profile and project skills.
+  for (const directory of skillDirs) {
+    if (fs.existsSync(directory)) skills.push(...skillNames(directory));
   }
 
   // 2. Collect plugin skills

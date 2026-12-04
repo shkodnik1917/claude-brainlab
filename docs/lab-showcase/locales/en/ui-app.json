@@ -1,7 +1,5 @@
 {
-  "4cc5f01235ba": "Internal repository · participant access",
   "0b5267f774e0": "Source",
-  "e8816b5a21d6": " · deployed source is not yet published",
   "b123be6f8236": "Documentation",
   "c73dddd6096a": "\" type=\"button\">All ",
   "018841cf1e3b": "<em>no link yet</em>",
@@ -1023,7 +1021,7 @@
   "73c5fe42f30c": "A second copy of a rulebook rule is caught by canon_check.",
   "14fa82f5ca88": "The agent does not merge: a record is a human decision.",
   "d3c32342fd17": "prose judge",
-  "b2c50d6fa468": "A skill is a written-down way of doing a job. 76 skills, 15 agents and 34 commands live in one harness repository and install for everyone with one command. On every request a hook matches it against the catalog and slips in the right skill.",
+  "4de36226d4e0": "Atlas shows a snapshot of the skills, agents, and commands used in this setup. See SKILLS.md for the current catalog and installation instructions.",
   "5347b8718c5e": "A skill edit is made in the repository and reaches everyone, instead of living on one machine.",
   "08a827ace4fc": "The lab handbook describes what we work with and how, for people.",
   "c8c5358867ec": "People and access",
@@ -1059,5 +1057,6 @@
   "e31e55b47a3d": "local code edits",
   "e8057b13fa06": "</em><span>🔒 on the machine</span></div>",
   "7afdb6957932": "<div class=\"repo-split\">\n      <div class=\"repo-split-head\"><span class=\"overline\">How an agent works in shared git</span><h3>One folder, two fates for files</h3>\n        <p>The work clone sits in the lab tree, and Obsidian opens it. The agent writes everything in one place, and git sorts it out: shared content goes to GitLab as a proposal, personal content is hidden via <code>.git/info/exclude</code> and never leaves the machine.</p></div>\n      <div class=\"repo-split-body\">\n        <div class=\"repo-tree\"><header>~/brainlab / zero-order / zo-estimators / <b>zo-jaguar</b></header>\n          ",
-  "270aeda37938": "\n        </div>\n        <div class=\"repo-flow\">\n          <div class=\"repo-term\"><header>agent · terminal</header><pre><b>$</b> git status\n  modified: claims/H-ZJG-040/runs/E-ZJG-047.md\n  <i># git does not see notes/ and daily/</i>\n<b>$</b> git switch -c claim/H-ZJG-040\n<b>$</b> git commit -m \"E-ZJG-047: run under the claim\"\n<b>$</b> git push\n  <u>proposal opened · assigned to the work lead</u></pre></div>\n          <div class=\"repo-dest\">\n            <div class=\"is-shared\"><b>Lab GitLab</b><p>proposal → checks → the lead accepts → knowledge visible to everyone</p></div>\n            <div class=\"is-own\"><b>Only on your machine</b><p>notes and logs in Obsidian, next to the shared ones, but not in git</p></div>\n          </div>\n        </div>\n      </div></div>"
+  "270aeda37938": "\n        </div>\n        <div class=\"repo-flow\">\n          <div class=\"repo-term\"><header>agent · terminal</header><pre><b>$</b> git status\n  modified: claims/H-ZJG-040/runs/E-ZJG-047.md\n  <i># git does not see notes/ and daily/</i>\n<b>$</b> git switch -c claim/H-ZJG-040\n<b>$</b> git commit -m \"E-ZJG-047: run under the claim\"\n<b>$</b> git push\n  <u>proposal opened · assigned to the work lead</u></pre></div>\n          <div class=\"repo-dest\">\n            <div class=\"is-shared\"><b>Lab GitLab</b><p>proposal → checks → the lead accepts → knowledge visible to everyone</p></div>\n            <div class=\"is-own\"><b>Only on your machine</b><p>notes and logs in Obsidian, next to the shared ones, but not in git</p></div>\n          </div>\n        </div>\n      </div></div>",
+  "afe5bfdee433": "Lab setup and access"
 }

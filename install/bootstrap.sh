@@ -18,6 +18,11 @@ if [[ ! -f "$ENV_EXAMPLE" ]]; then
   exit 1
 fi
 
+if [[ -L "$ENV_FILE" || ( -e "$ENV_FILE" && ! -f "$ENV_FILE" ) ]]; then
+  echo "ERROR: expected a regular file at $ENV_FILE" >&2
+  exit 1
+fi
+
 if [[ -f "$ENV_FILE" ]]; then
   echo "WARNING: .env already exists at $ENV_FILE"
   read -r -p "Overwrite? [y/N]: " ans

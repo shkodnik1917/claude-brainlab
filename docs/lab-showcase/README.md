@@ -1,6 +1,6 @@
 # Витрина BRAIn Lab
 
-Открытая версия атласа лаборатории: https://brain-lab-research.github.io/claude-brainlab/lab-showcase/
+Открытая версия атласа лаборатории: https://shkodnik1917.github.io/claude-brainlab/lab-showcase/
 (английская по умолчанию, русская — `ru/`).
 
 Три вкладки:

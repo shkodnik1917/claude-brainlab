@@ -72,8 +72,8 @@ window.RESEARCH_LOOP = {
         ],
         "links": [
           {
-            "label": "Why the base lives in git: the owner's words",
-            "url": "https://github.com/brain-lab-research/claude-brainlab/blob/main/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
+            "label": "Historical note: why the knowledge base lives in Git",
+            "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
           },
           {
             "label": "lab-knowledge skill",
@@ -186,8 +186,8 @@ window.RESEARCH_LOOP = {
         ],
         "links": [
           {
-            "label": "Skill source",
-            "url": "https://github.com/shkodnik1917/claude-brainlab/blob/main/skills/obsidian-project-memory/SKILL.md"
+            "label": "Skill source from the Atlas snapshot",
+            "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/skills/obsidian-project-memory/SKILL.md"
           }
         ],
         "adoption": {
@@ -869,7 +869,7 @@ window.RESEARCH_LOOP = {
           "A rule states a verifiable condition, not a preference"
         ],
         "limits": [
-          "the rules live in the open claude-brainlab repository, two disabled ones in rules/disabled/",
+          "the rules live in the public claude-brainlab repository under rules/",
           "Rules are read in full in every session, so long rules consume context"
         ],
         "links": [
@@ -907,7 +907,7 @@ window.RESEARCH_LOOP = {
             "cp ~/claude-brainlab/rules/*.md ~/.claude/rules/",
             "# restart Claude Code: rules are read at the start of each session"
           ],
-          "installNote": "The open repository holds all eleven rules plus two disabled ones in rules/disabled/; the installer lays them out in ~/.claude/rules/."
+          "installNote": "The installer copies the rules into the selected Claude profile’s rules/ directory."
         },
         "usedBy": [
           {
@@ -1979,8 +1979,8 @@ window.RESEARCH_LOOP = {
       ],
       "sources": [
         {
-          "label": "Why the base lives in git: the owner's words",
-          "url": "https://github.com/brain-lab-research/claude-brainlab/blob/main/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
+          "label": "Historical note: why the knowledge base lives in Git",
+          "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
         },
         {
           "label": "lab-knowledge skill",
@@ -2682,7 +2682,7 @@ window.RESEARCH_LOOP = {
       "pieces": [
         {
           "name": "claude-brainlab",
-          "what": "76 skills, 34 commands, 15 agents, hooks and 11 rules",
+          "what": "Research skills, commands, agents, hooks, and rules",
           "access": "Public",
           "url": "https://github.com/shkodnik1917/claude-brainlab"
         },

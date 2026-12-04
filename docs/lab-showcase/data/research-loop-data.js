@@ -72,8 +72,8 @@ window.RESEARCH_LOOP={
     ],
     "links": [
      {
-      "label": "Зачем база живёт в git: слова владельца",
-      "url": "https://github.com/brain-lab-research/claude-brainlab/blob/main/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
+      "label": "Историческая заметка: почему база живёт в git",
+      "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
      },
      {
       "label": "Навык lab-knowledge",
@@ -186,8 +186,8 @@ window.RESEARCH_LOOP={
     ],
     "links": [
      {
-      "label": "Исходник навыка",
-      "url": "https://github.com/shkodnik1917/claude-brainlab/blob/main/skills/obsidian-project-memory/SKILL.md"
+      "label": "Исходник навыка из снимка Atlas",
+      "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/skills/obsidian-project-memory/SKILL.md"
      }
     ],
     "adoption": {
@@ -869,7 +869,7 @@ window.RESEARCH_LOOP={
      "правило описывает проверяемое условие, а не пожелание"
     ],
     "limits": [
-     "правила лежат в открытом репозитории claude-brainlab, два отключённых — в rules/disabled/",
+     "правила лежат в каталоге rules/ открытого репозитория claude-brainlab",
      "правила читаются целиком в каждую сессию, поэтому длинное правило стоит контекста"
     ],
     "links": [
@@ -907,7 +907,7 @@ window.RESEARCH_LOOP={
       "cp ~/claude-brainlab/rules/*.md ~/.claude/rules/",
       "# перезапустите Claude Code — правила читаются в начале каждой сессии"
      ],
-     "installNote": "В открытом репозитории лежат все одиннадцать правил и два отключённых в rules/disabled/; установщик раскладывает их в ~/.claude/rules/."
+     "installNote": "Установщик копирует правила из rules/ в каталог rules/ выбранного профиля Claude."
     },
     "usedBy": [
      {
@@ -1979,8 +1979,8 @@ window.RESEARCH_LOOP={
    ],
    "sources": [
     {
-     "label": "Зачем база живёт в git: слова владельца",
-     "url": "https://github.com/brain-lab-research/claude-brainlab/blob/main/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
+     "label": "Историческая заметка: почему база живёт в git",
+     "url": "https://github.com/shkodnik1917/claude-brainlab/blob/f2e80854b889082749e7f1635c8c8f0d7b119261/%D0%97%D0%90%D0%A7%D0%95%D0%9C.md"
     },
     {
      "label": "Навык lab-knowledge",
@@ -10267,7 +10267,7 @@ window.RESEARCH_LOOP={
    "pieces": [
     {
      "name": "claude-brainlab",
-     "what": "76 навыков, 34 команды, 15 агентов, хуки и 11 правил",
+     "what": "Навыки для исследований, команды, агенты, хуки и правила",
      "access": "открыто",
      "url": "https://github.com/shkodnik1917/claude-brainlab"
     },

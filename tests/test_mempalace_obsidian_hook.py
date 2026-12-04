@@ -370,6 +370,11 @@ class SubmoduleNoiseTest(unittest.TestCase):
     буквой `M` и когда указатель сдвинут, и когда внутри просто лежит мусор сборки.
     """
 
+    def setUp(self):
+        profile = patch.object(HOOK, "PROFILE", SCRIPT.parents[1])
+        profile.start()
+        self.addCleanup(profile.stop)
+
     def rabota(self, *, sdvinut):
         """Клон работы с подмодулем внутри. `sdvinut` — ушёл ли указатель от записанного."""
         root = Path(tempfile.mkdtemp())

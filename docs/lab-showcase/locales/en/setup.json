@@ -74,7 +74,7 @@
   "0b8523b3452a": "Each does what it does best",
   "178aabb7c606": "The agents split work along the line of “state and execution” versus “judgment and text”. What gets handed over is not “think about this” but a task with a completion criterion.",
   "3c79e6120aef": "researcher's machine",
-  "689a31ca2094": "Judgment and text: what is worth testing, what a result means, paper prose, reviews. 76 skills and 15 specialized agents.",
+  "263fe6f99ee7": "Judgment and writing: choose a test, interpret a result, and draft a paper or review with specialized skills and agents.",
   "6337eb7a5db7": "Hermes",
   "98f5cacdb4b8": "server",
   "4cc3d5217ecf": "State and execution: runs and watches experiments right next to the GPUs, keeps the task board. 12 profiles, each with a persistent session in its own Telegram topic: memory for weeks, not for a session. Wakes up by himself when a run finishes. A turn costs about two cents.",

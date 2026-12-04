@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the public Obsidian starter archives from a Git checkout."""
+"""Build public Obsidian starter archives from reviewed, tracked worktree files."""
 import hashlib
 import io
 import json
@@ -36,6 +36,7 @@ def main():
             if any(private in content for private in ['/Users/andrey', 'shkodnik1917', 'Веприков-Андрей']):
                 raise SystemExit(f'Private identifier found: {name}')
             item = zipfile.ZipInfo(f'lab-obsidian-setup/{name}', (2026, 9, 10, 0, 0, 0))
+            item.create_system = 3
             item.compress_type = zipfile.ZIP_DEFLATED
             item.external_attr = 0o644 << 16
             archive.writestr(item, data, compresslevel=9)

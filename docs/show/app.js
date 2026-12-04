@@ -6,11 +6,9 @@
   // Обратные кавычки из markdown в данных сайт не рисует: показываем только содержимое.
   const esc=v=>String(v??"").replace(/`([^`\n]+)`/g,"$1").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const safe=v=>{try{const u=new URL(v);return u.protocol==="https:"?u.href:null}catch{return null}};
-  // 06-09-2026 набор доложен на main: русские инструкции по базе, хук проверки цитат и
-  // проверка вылезаний опубликованы, поэтому из списка непубликованного они ушли.
-  // Осталось то, что закрыто намеренно: служба базы, её навыки и начинка созвонов.
-  const unpublishedMainPaths=["commands/publish-hypothesis.md","services/lab-knowledge/src/lab_knowledge/mcp_server.py","services/lab-knowledge/src/lab_knowledge/service.py","skills/call-notes/references/analysis-contract.md","skills/call-notes/references/evaluation-fixture.md","skills/call-notes/references/obsidian-meeting-template.md","skills/lab-knowledge/SKILL.md","skills/lab-project-onboarding/SKILL.md"];
-  const liveSource=x=>{const url=safe(x.url),privateKnowledge=url?.startsWith("https://github.com/brain-lab-research/lab-knowledge"),missing=url&&url.startsWith("https://github.com/shkodnik1917/claude-brainlab/blob/main/")&&unpublishedMainPaths.some(path=>url.endsWith(path));return privateKnowledge?{label:"Внутренний репозиторий · доступ у участников",url:"https://github.com/shkodnik1917/claude-brainlab/blob/main/docs/knowledge-base.md"}:missing?{label:`${x.label||"Исходник"} · deployed source пока не опубликован`,url:"https://github.com/shkodnik1917/claude-brainlab/blob/main/docs/knowledge-base.md"}:{...x,url}};
+  // Private or unpublished sources can still point readers to the public setup guide.
+  const unpublishedMainPaths=["commands/publish-hypothesis.md","services/lab-knowledge/src/lab_knowledge/mcp_server.py","services/lab-knowledge/src/lab_knowledge/service.py","skills/call-notes/references/analysis-contract.md","skills/call-notes/references/evaluation-fixture.md","skills/call-notes/references/obsidian-meeting-template.md","skills/lab-project-onboarding/SKILL.md"];
+  const liveSource=x=>{const url=safe(x.url),privateKnowledge=url?.startsWith("https://github.com/brain-lab-research/lab-knowledge"),missing=url&&url.startsWith("https://github.com/shkodnik1917/claude-brainlab/blob/main/")&&unpublishedMainPaths.some(path=>url.endsWith(path));return privateKnowledge||missing?{label:"Настройка лаборатории и доступ",url:"https://github.com/shkodnik1917/claude-brainlab/blob/main/docs/reference-setup.md#brain-lab-onboarding"}:{...x,url}};
   const qualityProcesses=()=>[...(model.qualityContour||[]),...(model.contours||[]),...(model.processes||[]).filter(x=>arr(x.touches).length)];
   const updateHash=value=>{if(location.hash!==`#${value}`)history.pushState(null,"",`#${value}`)};
   const replaceHash=value=>{if(location.hash!==`#${value}`)history.replaceState(null,"",`#${value}`)};
@@ -2029,7 +2027,7 @@
               "Агент не сливает: запись это решение человека."],
      tools:["git push","lab checks","check_numbers","check_codes","check_deletions","судья прозы","canon_check"]},
     {id:"skills",n:"06",title:"Навыки",
-     lead:"Навык это записанный способ делать работу. 76 навыков, 15 агентов и 34 команды лежат в одном репозитории обвязки и ставятся всем одной командой. На каждом запросе хук сверяет его с каталогом и подкладывает подходящий навык.",
+     lead:"Atlas показывает снимок навыков, агентов и команд, которые использовались в этой обвязке. Текущие навыки и порядок установки описаны в SKILLS.md.",
      bullets:["Правка навыка делается в репозитории и раздаётся всем, а не живёт на одной машине.",
               "Справочник лаборатории описывает, чем и как работаем, для людей."],
      tools:["SKILLS.md","skill-forced-eval.js","claude_home_drift.py","handbook"]},
