@@ -1659,7 +1659,7 @@
   "943ac0ab6a10": "bash docs/lab/install.sh     # for lab members: the ~/brainlab tree and the lab command",
   "7327c760a9f5": "Restart Claude Code and the kit is ready. Roll back with one command: bash install/uninstall.sh.",
   "87dfea179157": "Lab install",
-  "b1d5e17af23a": "77 skills, 34 commands, 15 agents, hooks and 11 rules",
+  "d8e9f152a487": "76 skills, 34 commands, 15 agents, hooks and 11 rules",
   "6337eb7a5db7": "Hermes",
   "8bbf4e4c723c": "an agent on the server: each project has its own persistent session in Telegram, weeks of memory, a task board, and it wakes up by itself when a run finishes",
   "17df950866fd": "an open project by Nous Research",

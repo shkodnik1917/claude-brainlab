@@ -2682,7 +2682,7 @@ window.RESEARCH_LOOP = {
       "pieces": [
         {
           "name": "claude-brainlab",
-          "what": "77 skills, 34 commands, 15 agents, hooks and 11 rules",
+          "what": "76 skills, 34 commands, 15 agents, hooks and 11 rules",
           "access": "Public",
           "url": "https://github.com/shkodnik1917/claude-brainlab"
         },
@@ -6953,97 +6953,10 @@ window.RESEARCH_LOOP = {
           }
         },
         {
-          "id": "experiment-log",
-          "title": "obsidian-experiment-log",
-          "type": "Skill",
-          "role": "The procedure for long runs on a server: background launch with logging, liveness confirmation, a check every 30 minutes, triage of hangs and crashes. A run without a record is invisible to the next agent; a record without a run is fiction.",
-          "when": "From planning the series to recording the final numbers.",
-          "inputs": [
-            "claim and protocol",
-            "server and a free GPU",
-            "run logs"
-          ],
-          "inside": [
-            "sets the exact background launch sequence, otherwise the log stays empty",
-            "confirms liveness by a training-step line within 60–90 seconds",
-            "on a shared server, checks whose GPU it is before taking it",
-            "the same step twice in a row is treated as a hang",
-            "distinguishes an intermediate result from a stable one"
-          ],
-          "outputs": [
-            "a live run with a growing log",
-            "series timeline and progress snapshots",
-            "final table with a plot"
-          ],
-          "writes": "Logs on the server and the series log with the researcher; the run reaches the base through the recorder",
-          "gates": [
-            "the launch sequence must stay intact, or the log will be empty",
-            "the final number includes its conditions"
-          ],
-          "limits": [
-            "does not make a weak protocol scientifically sound",
-            "the series log is not a record in the base"
-          ],
-          "links": [
-            {
-              "label": "Skill source",
-              "url": "https://github.com/shkodnik1917/claude-brainlab/blob/main/skills/obsidian-experiment-log/SKILL.md"
-            }
-          ],
-          "adoption": {
-            "kind": "toolkit-skill",
-            "invoke": "/obsidian-experiment-log",
-            "install": [
-              "git clone --depth 1 https://github.com/shkodnik1917/claude-brainlab.git ~/claude-brainlab",
-              "mkdir -p ~/.claude/skills",
-              "cp -R ~/claude-brainlab/skills/obsidian-experiment-log ~/.claude/skills/",
-              "# restart Claude Code, then use /obsidian-experiment-log"
-            ]
-          },
-          "nonInstallable": false,
-          "usedBy": [
-            {
-              "name": "Researcher",
-              "role": "approves the protocol, budget and stopping criterion"
-            },
-            {
-              "name": "Project agent on the server",
-              "role": "keeps the run timeline and records final numbers"
-            }
-          ],
-          "relations": [
-            {
-              "toolId": "lab-run",
-              "label": "works alongside it at the same stage",
-              "title": "lab_run.py"
-            },
-            {
-              "toolId": "hermes",
-              "label": "hands the result to the next stage",
-              "title": "Hermes"
-            }
-          ],
-          "processRelations": [
-            {
-              "processId": "experiments",
-              "processTitle": "Experiments",
-              "stageRef": "s4",
-              "stageTitle": "Wrap and launch"
-            }
-          ],
-          "processRelation": {
-            "processId": "experiments",
-            "processTitle": "Experiments",
-            "stageRef": "s4",
-            "stageTitle": "Wrap and launch"
-          },
-          "skillId": "obsidian-experiment-log"
-        },
-        {
           "id": "experiment-runs",
           "title": "experiment-runs",
           "type": "Skill",
-          "role": "How to launch training on lab servers: where the machine list is, why the GPU index in the program differs from the physical one, code on the server under the same name, long runs only in the background, and what a run must record beyond the recorder.",
+          "role": "How to launch and monitor training on the lab’s servers: verify the assigned GPU, record configuration and metrics through LabRun, check the first training steps in the log, and refresh the plot from metrics.csv.",
           "when": "Before launching, resuming or moving training to a remote machine.",
           "inputs": [
             "the work and its code",
@@ -7056,7 +6969,8 @@ window.RESEARCH_LOOP = {
             "keeps the code on the server in a folder with the same name",
             "pins every source of randomness",
             "saves exact library versions next to the results",
-            "saves optimizer and scheduler state in the checkpoint"
+            "saves optimizer and scheduler state in the checkpoint",
+            "confirms liveness by a training-step line within 60–90 seconds"
           ],
           "outputs": [
             "a run you can reproduce six months later",
@@ -7116,6 +7030,12 @@ window.RESEARCH_LOOP = {
               "processTitle": "Experiments",
               "stageRef": "s2",
               "stageTitle": "Freeze the protocol"
+            },
+            {
+              "processId": "experiments",
+              "processTitle": "Experiments",
+              "stageRef": "s4",
+              "stageTitle": "Wrap and launch"
             }
           ],
           "processRelation": {
@@ -7123,7 +7043,8 @@ window.RESEARCH_LOOP = {
             "processTitle": "Experiments",
             "stageRef": "s2",
             "stageTitle": "Freeze the protocol"
-          }
+          },
+          "skillId": "experiment-runs"
         },
         {
           "id": "server-hygiene",
@@ -7843,7 +7764,7 @@ window.RESEARCH_LOOP = {
           "toolIds": [
             "lab-run",
             "run-guard",
-            "experiment-log"
+            "experiment-runs"
           ]
         },
         {
@@ -7892,7 +7813,6 @@ window.RESEARCH_LOOP = {
           "id": "r2",
           "stage": "s2",
           "tools": [
-            "experiment-log",
             "experiment-runs"
           ],
           "destinations": [
@@ -7921,7 +7841,7 @@ window.RESEARCH_LOOP = {
           "tools": [
             "lab-run",
             "run-guard",
-            "experiment-log",
+            "experiment-runs",
             "server-hygiene"
           ],
           "destinations": [
@@ -8123,7 +8043,7 @@ window.RESEARCH_LOOP = {
         "lab-run",
         "hermes",
         "run-guard",
-        "experiment-log"
+        "experiment-runs"
       ]
     },
     {

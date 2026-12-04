@@ -193,7 +193,7 @@ window.LAB_SETUP = {
         {
           "name": "Claude Code",
           "where": "researcher's machine",
-          "text": "Judgment and text: what is worth testing, what a result means, paper prose, reviews. 77 skills and 15 specialized agents."
+          "text": "Judgment and text: what is worth testing, what a result means, paper prose, reviews. 76 skills and 15 specialized agents."
         },
         {
           "name": "Hermes",

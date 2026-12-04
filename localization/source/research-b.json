@@ -557,21 +557,6 @@
       ]
     },
     {
-      "id": "d2b862a809ab",
-      "text": "От замысла серии до записи финальных чисел.",
-      "paths": [
-        "processes/4/tools/0/when",
-        "processes/4/tools/0/useCases"
-      ]
-    },
-    {
-      "id": "bc84b986eac1",
-      "text": "утверждение и протокол",
-      "paths": [
-        "processes/4/tools/0/inputs/0"
-      ]
-    },
-    {
       "id": "e52efed389bf",
       "text": "факты о сервере",
       "paths": [
@@ -617,14 +602,6 @@
       ]
     },
     {
-      "id": "dd46f9997a6c",
-      "text": "разделяет промежуточный и устойчивый результат",
-      "paths": [
-        "processes/4/tools/0/inside/3",
-        "processes/4/tools/0/capabilities/3"
-      ]
-    },
-    {
       "id": "a9350556386b",
       "text": "заметка Experiments с хронологией",
       "paths": [
@@ -656,28 +633,6 @@
       ]
     },
     {
-      "id": "50bb99d81cbe",
-      "text": "порядок запуска не сворачивается, иначе лог пуст",
-      "paths": [
-        "processes/4/tools/0/gates/0"
-      ]
-    },
-    {
-      "id": "79810475b487",
-      "text": "финальное число пишется с условиями",
-      "paths": [
-        "processes/4/tools/0/gates/1"
-      ]
-    },
-    {
-      "id": "01746d4e3775",
-      "text": "не делает слабый протокол научно верным",
-      "paths": [
-        "processes/4/tools/0/limits/0",
-        "processes/4/tools/0/important/0"
-      ]
-    },
-    {
       "id": "cb24125c4414",
       "text": "Исходник навыка",
       "paths": [
@@ -705,13 +660,6 @@
         "processes/6/tools/7/links/0/label",
         "processes/7/tools/0/links/0/label",
         "processes/7/tools/1/links/0/label"
-      ]
-    },
-    {
-      "id": "f4d9b8f54a4e",
-      "text": "# перезапустите Claude Code, дальше — /obsidian-experiment-log",
-      "paths": [
-        "processes/4/tools/0/adoption/install/3"
       ]
     },
     {
@@ -753,13 +701,6 @@
         "processes/4/tools/5/usedBy/0/name",
         "processes/4/tools/6/usedBy/1/name",
         "processes/4/tools/7/usedBy/1/name"
-      ]
-    },
-    {
-      "id": "a2399793863b",
-      "text": "ведёт хронологию прогонов и записывает финальные числа",
-      "paths": [
-        "processes/4/tools/0/usedBy/1/role"
       ]
     },
     {
@@ -10909,6 +10850,13 @@
       "text": "Посты об исследовании",
       "paths": [
         "processes/7/constellation/cores/1/caption"
+      ]
+    },
+    {
+      "id": "76ff15a91759",
+      "text": "Как запускать и мониторить обучение на серверах лаборатории: сверить назначенную карту, записать конфиг и метрики через LabRun, проверить первые шаги по логу и обновить график по metrics.csv.",
+      "paths": [
+        "processes/4/tools/2/role"
       ]
     }
   ]

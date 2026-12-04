@@ -58,12 +58,8 @@ PAGES = [("brainlab/handbook", None),
          ("people/gitlab-profile", "README.md"),
          ("ops/gitlab-profile", "README.md")]
 SKIP = {"CHANGELOG.md", "canon.md"}
-#: Страницы этого репозитория. 07-10-2026 выяснилось, зачем они здесь нужны: в
-#: `docs/architecture.md` целый раздел описывал службу MCP как живую через два дня после её
-#: снятия, и сторож этого не видел, потому что смотрел только GitLab. Журнал и история
-#: переезда сюда не входят по той же причине, что и CHANGELOG: это рассказ о прошлом.
+#: Include the public repository's documentation as well as the GitLab handbook.
 HERE = pathlib.Path(__file__).resolve().parent.parent
-LOCAL_SKIP = {"gitlab-migration.md", "gitlab-structure-proposal.md", "gitlab-layout.md"}
 
 
 def _ctx() -> ssl.SSLContext:
@@ -142,7 +138,7 @@ def local_pages() -> list[pathlib.Path]:
     docs = sorted(HERE.joinpath("docs").glob("*.md"))
     roots = [HERE / "README.md", HERE / "SKILLS.md", HERE / "CLAUDE.md"]
     return [page for page in docs + roots
-            if page.is_file() and page.name not in SKIP | LOCAL_SKIP]
+            if page.is_file() and page.name not in SKIP]
 
 
 def main() -> int:

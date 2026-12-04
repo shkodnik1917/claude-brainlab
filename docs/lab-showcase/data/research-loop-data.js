@@ -6854,97 +6854,10 @@ window.RESEARCH_LOOP={
      }
     },
     {
-     "id": "experiment-log",
-     "title": "obsidian-experiment-log",
-     "type": "Навык",
-     "role": "Порядок работы с долгими прогонами на сервере: запуск в фоне с записью лога, подтверждение живости, проверка раз в 30 минут, разбор зависаний и падений. Прогон без записи невидим следующему агенту, запись без прогона — выдумка.",
-     "when": "От замысла серии до записи финальных чисел.",
-     "inputs": [
-      "утверждение и протокол",
-      "сервер и свободная карта",
-      "логи прогонов"
-     ],
-     "inside": [
-      "задаёт точный порядок запуска в фоне, иначе лог остаётся пустым",
-      "подтверждает живость по строке шага обучения через 60–90 секунд",
-      "на общем сервере проверяет, чья карта, прежде чем её занять",
-      "один и тот же шаг два раза подряд разбирается как зависание",
-      "разделяет промежуточный и устойчивый результат"
-     ],
-     "outputs": [
-      "живой прогон с растущим логом",
-      "хронология серии и снимки прогресса",
-      "итоговая таблица с графиком"
-     ],
-     "writes": "Логи на сервере и журнал серии у исследователя; в базу прогон уходит через рекордер",
-     "gates": [
-      "порядок запуска не сворачивается, иначе лог пуст",
-      "финальное число пишется с условиями"
-     ],
-     "limits": [
-      "не делает слабый протокол научно верным",
-      "журнал серии записью в базе не является"
-     ],
-     "links": [
-      {
-       "label": "Исходник навыка",
-       "url": "https://github.com/shkodnik1917/claude-brainlab/blob/main/skills/obsidian-experiment-log/SKILL.md"
-      }
-     ],
-     "adoption": {
-      "kind": "toolkit-skill",
-      "invoke": "/obsidian-experiment-log",
-      "install": [
-       "git clone --depth 1 https://github.com/shkodnik1917/claude-brainlab.git ~/claude-brainlab",
-       "mkdir -p ~/.claude/skills",
-       "cp -R ~/claude-brainlab/skills/obsidian-experiment-log ~/.claude/skills/",
-       "# перезапустите Claude Code, дальше — /obsidian-experiment-log"
-      ]
-     },
-     "nonInstallable": false,
-     "usedBy": [
-      {
-       "name": "Исследователь",
-       "role": "утверждает протокол, бюджет и критерий остановки"
-      },
-      {
-       "name": "Агент проекта на сервере",
-       "role": "ведёт хронологию прогонов и записывает финальные числа"
-      }
-     ],
-     "relations": [
-      {
-       "toolId": "lab-run",
-       "label": "работает рядом на том же этапе",
-       "title": "lab_run.py"
-      },
-      {
-       "toolId": "hermes",
-       "label": "передаёт результат следующему этапу",
-       "title": "Гермес"
-      }
-     ],
-     "processRelations": [
-      {
-       "processId": "experiments",
-       "processTitle": "Эксперименты",
-       "stageRef": "s4",
-       "stageTitle": "Обернуть и запустить"
-      }
-     ],
-     "processRelation": {
-      "processId": "experiments",
-      "processTitle": "Эксперименты",
-      "stageRef": "s4",
-      "stageTitle": "Обернуть и запустить"
-     },
-     "skillId": "obsidian-experiment-log"
-    },
-    {
      "id": "experiment-runs",
      "title": "experiment-runs",
      "type": "Навык",
-     "role": "Как запускать обучение на серверах лаборатории: где список машин, почему номер видеокарты в программе не совпадает с физическим, код на сервере под тем же именем, долгий прогон только в фоне и что прогон обязан записать сверх рекордера.",
+     "role": "Как запускать и мониторить обучение на серверах лаборатории: сверить назначенную карту, записать конфиг и метрики через LabRun, проверить первые шаги по логу и обновить график по metrics.csv.",
      "when": "Перед запуском, продолжением или переносом обучения на удалённую машину.",
      "inputs": [
       "работа и её код",
@@ -6957,7 +6870,8 @@ window.RESEARCH_LOOP={
       "держит код на сервере в папке с тем же именем",
       "фиксирует все источники случайности",
       "сохраняет точные версии библиотек рядом с результатами",
-      "сохраняет в чекпоинте состояние оптимизатора и расписания"
+      "сохраняет в чекпоинте состояние оптимизатора и расписания",
+      "подтверждает живость по строке шага обучения через 60–90 секунд"
      ],
      "outputs": [
       "прогон, который можно повторить через полгода",
@@ -7017,6 +6931,12 @@ window.RESEARCH_LOOP={
        "processTitle": "Эксперименты",
        "stageRef": "s2",
        "stageTitle": "Заморозить протокол"
+      },
+      {
+       "processId": "experiments",
+       "processTitle": "Эксперименты",
+       "stageRef": "s4",
+       "stageTitle": "Обернуть и запустить"
       }
      ],
      "processRelation": {
@@ -7024,7 +6944,8 @@ window.RESEARCH_LOOP={
       "processTitle": "Эксперименты",
       "stageRef": "s2",
       "stageTitle": "Заморозить протокол"
-     }
+     },
+     "skillId": "experiment-runs"
     },
     {
      "id": "server-hygiene",
@@ -7744,7 +7665,7 @@ window.RESEARCH_LOOP={
      "toolIds": [
       "lab-run",
       "run-guard",
-      "experiment-log"
+      "experiment-runs"
      ]
     },
     {
@@ -7793,7 +7714,6 @@ window.RESEARCH_LOOP={
      "id": "r2",
      "stage": "s2",
      "tools": [
-      "experiment-log",
       "experiment-runs"
      ],
      "destinations": [
@@ -7822,7 +7742,7 @@ window.RESEARCH_LOOP={
      "tools": [
       "lab-run",
       "run-guard",
-      "experiment-log",
+      "experiment-runs",
       "server-hygiene"
      ],
      "destinations": [
@@ -8024,7 +7944,7 @@ window.RESEARCH_LOOP={
     "lab-run",
     "hermes",
     "run-guard",
-    "experiment-log"
+    "experiment-runs"
    ]
   },
   {
@@ -10347,7 +10267,7 @@ window.RESEARCH_LOOP={
    "pieces": [
     {
      "name": "claude-brainlab",
-     "what": "77 навыков, 34 команды, 15 агентов, хуки и 11 правил",
+     "what": "76 навыков, 34 команды, 15 агентов, хуки и 11 правил",
      "access": "открыто",
      "url": "https://github.com/shkodnik1917/claude-brainlab"
     },

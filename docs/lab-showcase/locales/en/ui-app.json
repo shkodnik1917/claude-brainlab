@@ -1023,7 +1023,7 @@
   "73c5fe42f30c": "A second copy of a rulebook rule is caught by canon_check.",
   "14fa82f5ca88": "The agent does not merge: a record is a human decision.",
   "d3c32342fd17": "prose judge",
-  "3f12194f63c2": "A skill is a written-down way of doing a job. 77 skills, 15 agents and 34 commands live in one harness repository and install for everyone with one command. On every request a hook matches it against the catalog and slips in the right skill.",
+  "b2c50d6fa468": "A skill is a written-down way of doing a job. 76 skills, 15 agents and 34 commands live in one harness repository and install for everyone with one command. On every request a hook matches it against the catalog and slips in the right skill.",
   "5347b8718c5e": "A skill edit is made in the repository and reaches everyone, instead of living on one machine.",
   "08a827ace4fc": "The lab handbook describes what we work with and how, for people.",
   "c8c5358867ec": "People and access",

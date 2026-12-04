@@ -6121,6 +6121,13 @@
       "paths": [
         "meta/toolkit/pieces/6/what"
       ]
+    },
+    {
+      "id": "d8e9f152a487",
+      "text": "76 навыков, 34 команды, 15 агентов, хуки и 11 правил",
+      "paths": [
+        "meta/toolkit/pieces/0/what"
+      ]
     }
   ]
 }

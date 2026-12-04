@@ -1,57 +1,35 @@
-# autoresearch — переиспользуемый апгрейд автономного research-лупа
+# AutoResearch
 
-Проект-агностичный тулкит: 8 механизмов из лучших autonomous-research систем (AIDE,
-AI Scientist-v2, Google AI co-scientist, ml-intern, claude-autoresearch, ResearchOS),
-адаптированных под **theory-трек с тройными воротами** (derive + proof + code + critic).
-Работает поверх `IdeaGraph/graph.json` любого проекта. **Stdlib-only** (sklearn
-опционален — есть фолбэк), поэтому запускается и на bare-Python серверах.
+AutoResearch runs a research loop around an existing idea graph. It selects candidate ideas, screens for overlap with previous work, and can send selected ideas through derivation, proof review, code checks, and critique. It records the results in the project graph, including failed attempts.
 
-## Установка / расположение
-- Пакет: `~/.claude/autoresearch/` (этот каталог). Импорт: `PYTHONPATH=~/.claude`.
-- Лаунчер: `~/.claude/autoresearch/ar` → `ar <cmd> [--project PATH] ...`.
-- Деплой на сервер: `rsync -az --exclude=__pycache__ ~/.claude/autoresearch/ <host>:~/.claude/autoresearch/`.
+This is the engine used by the lab's separate research runner. Install individual research skills from the [main quick start](../README.md#quick-start) to use them in an interactive Codex or Claude Code session.
 
-## Подключить новый проект
+## Inspect a project
+
+From the repository root, run these commands on the machine authorized for the project:
+
 ```bash
-ar init   --project /path/to/project --name myproj --domain "о чём проект (1-2 предлож.)"
-ar migrate --project /path/to/project       # +поля elo/attempts/scoop/failure_class, бэкап, канвас
-ar status  --project /path/to/project
+PYTHONPATH="$PWD" python3 -m autoresearch.orchestrator --help
+PYTHONPATH="$PWD" python3 -m autoresearch.orchestrator --project /path/to/work status
 ```
-Требования к проекту: `IdeaGraph/graph.json` (+ `idea_graph_canvas.py` рядом). Корень
-проекта = папка с `IdeaGraph/graph.json`; задаётся `--project`, env `AUTORESEARCH_PROJECT`
-или автодетектом от cwd. Конфиг проекта: `IdeaGraph/autoresearch.json` (домен, пути,
-опц. `research_cycle_path`).
 
-## Команды
-| cmd | # | что делает |
-|-----|---|-----------|
-| `status` | — | фронтир (selector) + таксономия провалов + бэкенд дедупа |
-| `doctor` | — | жёсткая live-диагностика dashboard/log/worker-pool; `--smoke-prompts` ловит prompt `.format()` падения до рестарта |
-| `dedup "<идея>"` | 3 | блок дубль-угла перед раундом |
-| `select -k N` | 2 | авто-выбор узлов фронтира |
-| `scoop <id>` | 7 | prior-art по локальным заметкам |
-| `evolve -n N` | 4 | кросс-веточные гибриды топ-Elo |
-| `meta` | 5 | hard-rules из критики → framework_overlay |
-| `draft` | 8 | выжившие узлы → LaTeX-стабы |
-| `round [-k N] [--dry]` | 1,2,7,4,5,8 | полный раунд |
+The project root contains `IdeaGraph/graph.json`. Set `--project` before the subcommand, use `AUTORESEARCH_PROJECT`, or run from within that tree. Project settings live in `IdeaGraph/autoresearch.json`. Set `paths.workdir` and `paths.paper` relative to the project, and use absolute paths for an optional `research_cycle_path` or `gate_repo`. The installed launcher lives at `~/.claude/autoresearch/ar` in the standard Claude profile.
 
-## Поток `round`
-```
-selector(#2) → scoop(#7) → [research_cycle: derive+proof+code+critic, если задан путь]
-            → meta(#5) → evolution(#4, через dedup #3) → autodraft(#8) → save+канвас
-```
-Без `research_cycle_path` авто-цикл пропускается, печатаются выбранные узлы — их
-прогоняет оркестрирующий агент сам (серверный режим).
+The core CLI uses the Python standard library. The duplicate detector can also use scikit-learn. Agent-backed runs depend on the configured model CLIs, and empirical runs need the project's compute environment and authorization.
 
-## Архитектура файлов
-`config.py` (резолв проекта + frozen-dataclass) · `graph_io.py` (IO+бэкап+канвас) ·
-`engines.py` (codex/claude, timeout+killpg, fallback codex→claude) · `dedup_guard.py`
-(sklearn|stdlib) · `tournament.py` (Elo) · `selector.py` · `evolution.py` ·
-`meta_review.py` · `failure_taxonomy.py` · `scoop_gate.py` · `autodraft.py` ·
-`orchestrator.py` (CLI). Каждый <140 строк, type hints, без глобалов.
+## Work with the graph
 
-## Заметки
-- Эмбеддинги не используются (нет ключей/sentence-transformers на серверах) →
-  TF-IDF (sklearn) или TF-косинус (stdlib) по символьным n-граммам.
-- Узловая схема расширяется аддитивно; старый граф читается без миграции.
-- Глобальная директива: `~/.claude/rules/autoresearch.md`.
+| Command | What it does |
+| --- | --- |
+| `status` | Shows candidate ideas, recorded failure categories, and the duplicate detector in use. |
+| `doctor --smoke-prompts` | Checks the running worker and dashboard setup. The prompt smoke tests require no model calls. |
+| `dedup "<idea>"` | Checks whether the idea overlaps an existing branch. |
+| `select -k N` | Lists up to `N` candidates from the current frontier. |
+| `scoop <id>` | Uses the configured model CLI to assess overlap with relevant local literature notes. |
+| `round --dry` | Previews candidate selection and refreshes the project canvas when configured. |
+| `round` | Runs a round using the project configuration. |
+| `team` | Runs workers on candidate branches with review gates. |
+
+A round selects candidates, checks relevant prior work, and runs the configured derivation and review workflow. It can then extract recurring issues from critiques, propose combinations of surviving ideas, and refresh draft material. Without `research_cycle_path`, the round leaves execution of the selected checks to the orchestrating agent.
+
+Start at [the CLI](orchestrator.py) and [project configuration](config.py). [Graph I/O](graph_io.py) handles persistence. [The duplicate detector](dedup_guard.py) and [the review gate](review_gate.py) handle distinct checks. The lab's runtime guidance lives in [its AutoResearch rule](../rules/autoresearch.md).

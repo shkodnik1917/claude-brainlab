@@ -40,6 +40,8 @@ A standalone skill can use your project files and any tools named in its instruc
 
 The catalog is portable skill-by-skill. The full runtime also depends on each agent's settings, service access, and project paths. Keep each operator's host inventory and credentials in their own deployment configuration.
 
+[AutoResearch](../autoresearch/) is the lab's separate idea-graph runner. Its setup and model access belong to the runner environment. Individual skill installs do not start it.
+
 ## Experiment records and claims
 
 The run recorder writes configuration, code revision, and metrics from execution. The lab uses `LabRun` in instrumented training entry points and `lab wandb` to import already logged W&B runs. Choose the supported path for the project and verify the source of every metric in the run record.

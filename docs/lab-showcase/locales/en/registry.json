@@ -368,8 +368,6 @@
   "3954e5f883e8": "Defines the publication boundary between private notes and the shared typed evidence graph. Read-only Ask Lab has no side effects.",
   "81847d9ae9d4": "Creates or repairs project bindings between Lab Knowledge, Yonote, the repository, and personal Obsidian.",
   "8edc02152065": "Idempotently connects the MCP project, Yonote page, named Kanban board, collection, curated stub, and the project’s actual ASR glossary.",
-  "c43fa119f1f4": "Documents the design, execution, monitoring, and post-mortem of long-running ML experiments in Obsidian.",
-  "6a7f3ddfa7e6": "One contract connects an actual remote run to a durable scientific record while assigning narrative writing, final tables, and plot updates to separate roles.",
   "fe0197c9f592": "Maintains project memory, plans, experiments, results, manuscripts, and daily notes in Obsidian through filesystem access.",
   "f0648057ccf6": "Separates deterministic state management from agent-written synthesis and keeps a small set of canonical notes rather than mirroring every file.",
   "15313ad9c02b": "Use to set up Operon in an Obsidian vault as configured by the laboratory, or reproduce the setup on a new machine. Includes flat project tags without a parentTask hierarchy, a My Tasks table dashboard, service-link badges on project pages, emoji task icons, and automatic archiving at day boundaries. Applies plugin settings in data.json, templates, a CSS snippet, optional main.js display patches, and an optional macOS launchd archiver. Applies to requests to configure Operon or reproduce the Obsidian task and project-page setup.",

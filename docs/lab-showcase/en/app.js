@@ -2029,7 +2029,7 @@
               "The agent does not merge: a record is a human decision."],
      tools:["git push","lab checks","check_numbers","check_codes","check_deletions","prose judge","canon_check"]},
     {id:"skills",n:"06",title:"Skills",
-     lead:"A skill is a written-down way of doing a job. 77 skills, 15 agents and 34 commands live in one harness repository and install for everyone with one command. On every request a hook matches it against the catalog and slips in the right skill.",
+     lead:"A skill is a written-down way of doing a job. 76 skills, 15 agents and 34 commands live in one harness repository and install for everyone with one command. On every request a hook matches it against the catalog and slips in the right skill.",
      bullets:["A skill edit is made in the repository and reaches everyone, instead of living on one machine.",
               "The lab handbook describes what we work with and how, for people."],
      tools:["SKILLS.md","skill-forced-eval.js","claude_home_drift.py","handbook"]},
