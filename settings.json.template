@@ -11,7 +11,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();execSync(\\\"node \\\"+p.join(h,'.claude/hooks/security-guard.js'),{stdio:'inherit'})\"",
+            "command": "node \"${HOME}/.claude/hooks/security-guard.js\"",
             "timeout": 5
           }
         ]
@@ -21,13 +21,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${PYTHON_BIN} ${HOME}/.claude/hooks/citation-validator.py",
+            "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/hooks/citation-validator.py\"",
             "timeout": 5
           },
           {
             "_comment": "Guard against writing to vault roots that no longer exist. Disable by removing this hook entry.",
             "type": "command",
-            "command": "${PYTHON_BIN} ${HOME}/.claude/hooks/no-old-paths.py",
+            "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/hooks/no-old-paths.py\"",
             "timeout": 5
           }
         ]
@@ -39,12 +39,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();execSync(\\\"node \\\"+p.join(h,'.claude/hooks/session-start.js'),{stdio:'inherit'})\"",
+            "command": "node \"${HOME}/.claude/hooks/session-start.js\"",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "${PYTHON_BIN} ${HOME}/.claude/hooks/lab-where-am-i.py",
+            "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/hooks/lab-where-am-i.py\"",
             "timeout": 5
           }
         ]
@@ -56,12 +56,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();execSync(\\\"node \\\"+p.join(h,'.claude/hooks/session-summary.js'),{stdio:'inherit'})\"",
+            "command": "node \"${HOME}/.claude/hooks/session-summary.js\"",
             "timeout": 15
           },
           {
             "type": "command",
-            "command": "${PYTHON_BIN} ${HOME}/.claude/scripts/export-conversation.py",
+            "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/scripts/export-conversation.py\"",
             "timeout": 30
           }
         ]
@@ -73,13 +73,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();execSync(\\\"node \\\"+p.join(h,'.claude/hooks/stop-summary.js'),{stdio:'inherit'})\"",
+            "command": "node \"${HOME}/.claude/hooks/stop-summary.js\"",
             "timeout": 10
           },
           {
             "_comment": "MemPalace auto-save. Disable by removing this hook entry. See docs/MEMPALACE.md.",
             "type": "command",
-            "command": "${PYTHON_BIN} ${HOME}/.claude/scripts/mempalace-obsidian-hook.py",
+            "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/scripts/mempalace-obsidian-hook.py\"",
             "timeout": 30
           }
         ]
@@ -91,7 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();execSync(\\\"node \\\"+p.join(h,'.claude/hooks/skill-forced-eval.js'),{stdio:'inherit'})\"",
+            "command": "node \"${HOME}/.claude/hooks/skill-forced-eval.js\"",
             "timeout": 10
           }
         ]
@@ -100,7 +100,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "${PYTHON_BIN} ${HOME}/.claude/scripts/statusline.py",
+    "command": "\"${PYTHON_BIN}\" \"${HOME}/.claude/scripts/statusline.py\"",
     "padding": 1
   },
   "mcpServers": {

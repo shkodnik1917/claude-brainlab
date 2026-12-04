@@ -1,61 +1,66 @@
 #!/usr/bin/env bash
-# uninstall.sh — restore the most recent backup created by setup.sh.
-#
-# This rolls back claude-brainlab. It does NOT remove backups themselves.
-# If no backup exists for a component, that component is removed.
-#
-# Usage:
-#   bash install/uninstall.sh
+# Restore the snapshot from the last successful setup.sh run.
 
 set -euo pipefail
 
-CLAUDE_HOME="${CLAUDE_HOME:-$HOME/.claude}"
-BACKUP_ROOT="$CLAUDE_HOME/.claude-brainlab-backups"
+CLAUDE_HOME="${CLAUDE_HOME:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
+[[ "$CLAUDE_HOME" == /* ]] || CLAUDE_HOME="$PWD/$CLAUDE_HOME"
+CLAUDE_HOME="${CLAUDE_HOME%/}"
+[[ -n "$CLAUDE_HOME" ]] || { echo "Choose a profile directory other than /." >&2; exit 1; }
 MANIFEST="$CLAUDE_HOME/.claude-brainlab-manifest.txt"
 
-if [[ ! -d "$BACKUP_ROOT" ]]; then
-  echo "No backups found at $BACKUP_ROOT — nothing to roll back."
-  exit 0
-fi
-
-LATEST_BACKUP="$(ls -1d "$BACKUP_ROOT"/*/ 2>/dev/null | sort | tail -n 1 | sed 's:/$::')"
-if [[ -z "$LATEST_BACKUP" ]]; then
-  echo "No backup snapshots in $BACKUP_ROOT."
-  exit 0
-fi
-
-echo "Rolling back to: $LATEST_BACKUP"
-read -r -p "Continue? [y/N]: " ans
-case "$ans" in y|Y) ;; *) echo "Aborted."; exit 0 ;; esac
-
 if [[ ! -f "$MANIFEST" ]]; then
-  echo "WARN: manifest missing — restoring whatever is in the backup."
+  echo "No installation manifest at $MANIFEST."
+  exit 0
 fi
 
-# Restore each item that was backed up.
-shopt -s dotglob nullglob
-for item in "$LATEST_BACKUP"/*; do
-  name="$(basename "$item")"
+IFS= read -r header < "$MANIFEST"
+snapshot="${header##* }"
+if [[ ! "$snapshot" =~ ^[0-9]{8}-[0-9]{6}(-[0-9]+)?$ ]]; then
+  echo "Cannot identify a backup snapshot from $MANIFEST." >&2
+  exit 1
+fi
+BACKUP_DIR="$CLAUDE_HOME/.claude-brainlab-backups/$snapshot"
+if [[ ! -d "$BACKUP_DIR" ]]; then
+  echo "Backup snapshot not found: $BACKUP_DIR" >&2
+  exit 1
+fi
+
+echo "Restore $BACKUP_DIR and save the current state of affected paths."
+read -r -p "Continue? [y/N]: " answer
+case "$answer" in y|Y) ;; *) echo "Aborted."; exit 0 ;; esac
+
+PRESERVED="$(mktemp -d "$CLAUDE_HOME/.claude-brainlab-before-rollback.XXXXXX")"
+echo "Current state will be saved at $PRESERVED."
+mkdir "$PRESERVED/restore"
+
+managed=(skills commands agents hooks scripts rules autoresearch settings.json CLAUDE.md CLAUDE.brainlab.md)
+targets=()
+for name in "${managed[@]}"; do
+  prior="$BACKUP_DIR/$name"
   target="$CLAUDE_HOME/$name"
-  echo "  ↪ restore $name"
-  rm -rf "$target"
-  cp -R "$item" "$target"
+  if grep -Fxq -- "backup $name" "$MANIFEST" && [[ ! -e "$prior" && ! -L "$prior" ]]; then
+    echo "Missing required backup: $prior" >&2
+    exit 1
+  fi
+  if [[ -e "$prior" || -L "$prior" ]]; then
+    cp -a -- "$prior" "$PRESERVED/restore/$name"
+  elif ! grep -Fxq -- "create $name" "$MANIFEST" && ! grep -Fxq -- "$target" "$MANIFEST"; then
+    continue
+  fi
+  targets+=("$name")
 done
 
-# If we created a brand-new file (no prior backup), delete it.
-COMPONENTS=(skills commands agents hooks scripts rules)
-for c in "${COMPONENTS[@]}"; do
-  if [[ ! -e "$LATEST_BACKUP/$c" && -d "$CLAUDE_HOME/$c" ]]; then
-    # Heuristic: only remove if listed in the manifest — i.e. we installed it.
-    if [[ -f "$MANIFEST" ]] && grep -qx "$CLAUDE_HOME/$c" "$MANIFEST"; then
-      echo "  ↪ remove $c (was newly installed)"
-      rm -rf "$CLAUDE_HOME/$c"
-    fi
+for name in "${targets[@]}"; do
+  target="$CLAUDE_HOME/$name"
+  restored="$PRESERVED/restore/$name"
+  if [[ -e "$target" || -L "$target" ]]; then
+    mv -- "$target" "$PRESERVED/$name"
+  fi
+  if [[ -e "$restored" || -L "$restored" ]]; then
+    mv -- "$restored" "$target"
   fi
 done
-
-# Sidecar CLAUDE.brainlab.md: always remove on uninstall.
-[[ -f "$CLAUDE_HOME/CLAUDE.brainlab.md" ]] && rm -f "$CLAUDE_HOME/CLAUDE.brainlab.md"
-
-echo
-echo "✓ Rolled back. Backup snapshot is preserved at $LATEST_BACKUP."
+rmdir "$PRESERVED/restore"
+mv -- "$MANIFEST" "$PRESERVED/"
+echo "Rolled back. The previous installation remains in $PRESERVED."

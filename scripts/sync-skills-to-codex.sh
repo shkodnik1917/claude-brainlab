@@ -18,15 +18,12 @@
 # Что НЕ трогается: скиллы, которых нет у Claude Code (у Codex это 16 штук source-command-*) —
 # они его собственные. Ничего в целевом каталоге не удаляется, кроме содержимого тех скиллов,
 # которые переносятся.
-set -uo pipefail
+set -euo pipefail
+shopt -s nullglob
 
 SRC="$HOME/.claude/skills"
 DST="$HOME/.agents/skills"
-BACKUP="$HOME/.agents/_stale/skills-before-sync-$(date +%d-%m-%Y)"
-# Снимок нужен ровно для одного откатa, а копились они бесконечно: 16-10-2026 их было 31 на
-# 180 МБ, и среди них по пятнадцать версий одного навыка. Держим только последний: источник
-# навыков — git, и настоящий откат там.
-rm -rf "$HOME/.agents/_stale" 2>/dev/null
+BACKUP=""
 DRY=${DRY:-}
 
 [ -d "$SRC" ] || { echo "нет источника $SRC"; exit 1; }
@@ -43,23 +40,37 @@ for path in "$SRC"/*/; do
         continue
     fi
 
+    if [ -L "$target" ] || { [ -e "$target" ] && [ ! -d "$target" ]; }; then
+        echo "Cannot replace a linked or non-directory skill: $target" >&2
+        exit 1
+    fi
+
     if [ -n "$DRY" ]; then
         if [ -d "$target" ]; then echo "обновил бы: $name"; changed=$((changed + 1))
         else echo "добавил бы: $name"; added=$((added + 1)); fi
         continue
     fi
 
-    # Разовая страховка: прежнее состояние целиком, чтобы любую правку можно было вернуть.
-    if [ -d "$target" ] && [ ! -d "$BACKUP/$name" ]; then
-        mkdir -p "$BACKUP"
+    # Create one snapshot for the skills that this run replaces.
+    if [ -d "$target" ]; then
+        if [ -z "$BACKUP" ]; then
+            mkdir -p "$HOME/.agents/_stale"
+            BACKUP=$(mktemp -d "$HOME/.agents/_stale/skills-before-sync.XXXXXX")
+            echo "Backing up replaced skills to $BACKUP"
+        fi
         cp -R "$target" "$BACKUP/$name"
+        changed=$((changed + 1))
+    else
+        added=$((added + 1))
     fi
 
     rsync -a --delete --exclude='__pycache__' --exclude='.DS_Store' "$path" "$target/"
-    if [ -d "$BACKUP/$name" ]; then echo "обновлён: $name"; changed=$((changed + 1))
-    else echo "добавлен: $name"; added=$((added + 1)); fi
+    if [ -n "$BACKUP" ] && [ -d "$BACKUP/$name" ]; then
+        echo "обновлён: $name"
+    else
+        echo "добавлен: $name"
+    fi
 done
 
 echo "итого: обновлено=$changed добавлено=$added без изменений=$same"
-[ -d "$BACKUP" ] && echo "прежнее состояние: $BACKUP"
 exit 0

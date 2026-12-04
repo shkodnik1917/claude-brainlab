@@ -16,10 +16,14 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CLAUDE_HOME="${CLAUDE_HOME:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
+[[ "$CLAUDE_HOME" == /* ]] || CLAUDE_HOME="$PWD/$CLAUDE_HOME"
+CLAUDE_HOME="${CLAUDE_HOME%/}"
+[[ -n "$CLAUDE_HOME" ]] || { echo "Choose a profile directory other than /." >&2; exit 1; }
 ENV_FILE="$REPO_ROOT/.env"
 TEMPLATE="$REPO_ROOT/settings.json.template"
 TS="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$CLAUDE_HOME/.claude-brainlab-backups/$TS"
+BACKUP_ROOT="$CLAUDE_HOME/.claude-brainlab-backups"
+BACKUP_DIR="$BACKUP_ROOT/$TS"
 MANIFEST="$CLAUDE_HOME/.claude-brainlab-manifest.txt"
 
 DRY_RUN=0
@@ -28,39 +32,58 @@ if [[ "${1:-}" == "--dry-run" ]]; then
   echo "[dry-run] Showing planned changes only."
 fi
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "ERROR: .env not found. Run install/bootstrap.sh first." >&2
-  exit 1
-fi
-
-# ── Load .env ──
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
-
-mkdir -p "$CLAUDE_HOME"
+COMPONENTS=(skills commands agents hooks scripts rules autoresearch)
+MANAGED_PATHS=()
+for name in "${COMPONENTS[@]}" CLAUDE.md CLAUDE.brainlab.md settings.json \
+  .claude-brainlab-manifest.txt .claude-brainlab-backups; do
+  if [[ -L "$CLAUDE_HOME/$name" ]]; then
+    echo "Cannot install over a linked profile path: $CLAUDE_HOME/$name" >&2
+    exit 1
+  fi
+done
 
 run() {
   if (( DRY_RUN )); then
-    echo "[dry-run] $*"
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
   else
-    eval "$@"
+    "$@"
   fi
 }
 
+if (( ! DRY_RUN )); then
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "ERROR: .env not found. Run install/bootstrap.sh first." >&2
+    exit 1
+  fi
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+  mkdir -p -- "$BACKUP_ROOT"
+  backup_number=0
+  while [[ -e "$BACKUP_DIR" ]]; do
+    backup_number=$((backup_number + 1))
+    printf -v BACKUP_DIR '%s/%s-%06d' "$BACKUP_ROOT" "$TS" "$backup_number"
+  done
+  mkdir -- "$BACKUP_DIR"
+fi
+
 backup_if_exists() {
-  local target="$1"
+  local target="$1" rel
+  rel="${target#$CLAUDE_HOME/}"
   if [[ -e "$target" ]]; then
-    local rel="${target#$CLAUDE_HOME/}"
     local dest="$BACKUP_DIR/$rel"
-    run "mkdir -p \"$(dirname "$dest")\""
-    run "cp -R \"$target\" \"$dest\""
+    run mkdir -p -- "$(dirname "$dest")"
+    run cp -Rp -- "$target" "$dest"
+    MANAGED_PATHS+=("backup $rel")
+  else
+    MANAGED_PATHS+=("create $rel")
   fi
 }
 
 # ── Components to install ──
-COMPONENTS=(skills commands agents hooks scripts rules autoresearch)
 
 echo "→ Installing claude-brainlab into $CLAUDE_HOME"
 echo "  Backups will go to: $BACKUP_DIR"
@@ -77,10 +100,10 @@ for c in "${COMPONENTS[@]}"; do
   backup_if_exists "$dst"
   # Use rsync so we merge instead of clobber.
   if command -v rsync >/dev/null 2>&1; then
-    run "rsync -a \"$src/\" \"$dst/\""
+    run rsync -a -- "$src/" "$dst/"
   else
-    run "mkdir -p \"$dst\""
-    run "cp -R \"$src/.\" \"$dst/\""
+    run mkdir -p -- "$dst"
+    run cp -R -- "$src/." "$dst/"
   fi
 done
 
@@ -91,9 +114,10 @@ done
 echo "  ↪ expanding placeholders in installed files"
 if (( ! DRY_RUN )); then
   export CLAUDE_HOME
-  "${PYTHON_BIN:-python3}" - <<'PYEOF'
-import os, pathlib, re
+  "${PYTHON_BIN:-python3}" - "$REPO_ROOT" <<'PYEOF'
+import os, pathlib, re, sys
 home = pathlib.Path(os.environ["CLAUDE_HOME"])
+repo = pathlib.Path(sys.argv[1])
 roots = ["skills", "commands", "agents", "hooks", "scripts", "rules"]
 exts = {".md", ".py", ".sh", ".js", ".json", ".yaml", ".yml", ".txt"}
 keys = ["OBSIDIAN_VAULT", "VAULT_NAME", "UNPAYWALL_EMAIL", "USER_EMAIL",
@@ -105,9 +129,9 @@ def rep(m):
     return v if v else m.group(0)
 n_files = n_subs = 0
 for root in roots:
-    base = home / root
-    if not base.exists(): continue
-    for p in base.rglob("*"):
+    for source in (repo / root).rglob("*"):
+        if not source.is_file(): continue
+        p = home / source.relative_to(repo)
         if not p.is_file() or p.suffix not in exts: continue
         try:
             text = p.read_text(encoding="utf-8")
@@ -123,12 +147,36 @@ PYEOF
 fi
 
 # ── CLAUDE.md ──
-if [[ -f "$CLAUDE_HOME/CLAUDE.md" ]]; then
-  echo "  ↪ CLAUDE.md → CLAUDE.brainlab.md (sidecar — your existing CLAUDE.md kept)"
-  run "cp \"$REPO_ROOT/CLAUDE.md\" \"$CLAUDE_HOME/CLAUDE.brainlab.md\""
+has_brainlab_import() {
+  local line
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == '@CLAUDE.brainlab.md' || "$line" == '@./CLAUDE.brainlab.md' ]]; then
+      return 0
+    fi
+  done < "$1"
+  return 1
+}
+
+RULES_DST="$CLAUDE_HOME/CLAUDE.md"
+RULES_SIDECAR="$CLAUDE_HOME/CLAUDE.brainlab.md"
+echo "  ↪ CLAUDE.brainlab.md"
+backup_if_exists "$RULES_SIDECAR"
+run cp -- "$REPO_ROOT/CLAUDE.md" "$RULES_SIDECAR"
+if [[ -f "$RULES_DST" ]]; then
+  if ! has_brainlab_import "$RULES_DST"; then
+    backup_if_exists "$RULES_DST"
+    if (( DRY_RUN )); then
+      echo "  [dry-run] Add @CLAUDE.brainlab.md to $RULES_DST"
+    else
+      printf '\n\n%s\n' '@CLAUDE.brainlab.md' >> "$RULES_DST"
+    fi
+  fi
 else
-  echo "  ↪ CLAUDE.md (new)"
-  run "cp \"$REPO_ROOT/CLAUDE.md\" \"$CLAUDE_HOME/CLAUDE.md\""
+  echo "  ↪ CLAUDE.md"
+  backup_if_exists "$RULES_DST"
+  if (( ! DRY_RUN )); then
+    printf '@CLAUDE.brainlab.md\n' > "$RULES_DST"
+  fi
 fi
 
 # ── settings.json (render from template) ──
@@ -140,26 +188,52 @@ backup_if_exists "$SETTINGS_DST"
 # envsubst is not installed everywhere.
 if (( ! DRY_RUN )); then
   "${PYTHON_BIN:-python3}" - "$TEMPLATE" "$SETTINGS_DST" <<'PYEOF'
-import json, os, pathlib, re, sys
+import json, os, pathlib, re, shlex, sys, tempfile
 src, dst = sys.argv[1], sys.argv[2]
+home = pathlib.Path(dst).parent
+variables = dict(os.environ, CLAUDE_HOME=str(home))
+variables["PYTHON_BIN"] = variables.get("PYTHON_BIN") or "python3"
 with open(src) as f:
     data = json.load(f)
 pattern = re.compile(r"\$\{([A-Z_][A-Z0-9_]*)\}")
 def substitute(obj):
     if isinstance(obj, dict):
-        return {k: substitute(v) for k, v in obj.items()}
+        rendered = {k: substitute(v) for k, v in obj.items() if not k.startswith("_")}
+        command = obj.get("command")
+        if obj.get("type") == "command" and isinstance(command, str):
+            rendered["command"] = shlex.join([substitute(arg) for arg in shlex.split(command)])
+        return rendered
     if isinstance(obj, list):
         return [substitute(x) for x in obj]
     if isinstance(obj, str):
-        return pattern.sub(lambda m: os.environ.get(m.group(1), m.group(0)), obj)
+        obj = obj.replace("${HOME}/.claude/", "${CLAUDE_HOME}/")
+        return pattern.sub(lambda m: variables.get(m.group(1), m.group(0)), obj)
     return obj
-def strip_comments(obj):
-    if isinstance(obj, dict):
-        return {k: strip_comments(v) for k, v in obj.items() if not k.startswith("_")}
-    if isinstance(obj, list):
-        return [strip_comments(x) for x in obj]
-    return obj
-data = strip_comments(substitute(data))
+
+def uses_previous_command(previous, current):
+    """Recognize only generated commands from the previous installer."""
+    if "command" not in previous or "command" not in current:
+        return False
+    if {**previous, "command": current["command"]} != current:
+        return False
+    parts = shlex.split(current["command"])
+    if len(parts) != 2:
+        return False
+    interpreter, path = parts
+    try:
+        relative = pathlib.Path(path).relative_to(home)
+    except ValueError:
+        return False
+    old_path = pathlib.Path.home() / ".claude" / relative
+    if interpreter == "node":
+        old_script = (
+            "const{execSync}=require('child_process'),p=require('path'),h=require('os').homedir();"
+            f'execSync(\\"node \\"+p.join(h,\'.claude/{relative.as_posix()}\'),{{stdio:\'inherit\'}})'
+        )
+        return previous["command"] == f'node -e "{old_script}"'
+    return previous["command"] == f"{interpreter} {old_path}"
+
+data = substitute(data)
 # Drop zotero MCP entry if no API key was provided.
 if not os.environ.get("ZOTERO_API_KEY"):
     data.get("mcpServers", {}).pop("zotero", None)
@@ -204,24 +278,62 @@ elif not os.environ.get("PLANE_BASE_URL"):
 # context compaction included. Keys the template does not know are carried over, and the
 # plugin maps are merged with the installed choice winning.
 if os.path.exists(dst):
-    try:
-        with open(dst) as f:
-            previous = json.load(f)
-    except ValueError:
-        previous = {}
+    with open(dst) as f:
+        previous = json.load(f)
+    if not isinstance(previous, dict):
+        raise SystemExit(f"Cannot merge {dst}: expected a JSON object")
+    if isinstance(previous.get("mcpServers"), dict):
+        managed_servers = {"lab-knowledge", "plane", "zotero"}
+        servers = data.setdefault("mcpServers", {})
+        servers.update({name: config for name, config in previous["mcpServers"].items()
+                        if name not in managed_servers})
+    if isinstance(previous.get("hooks"), dict):
+        hooks = previous["hooks"]
+        for event, managed_groups in data.get("hooks", {}).items():
+            groups = hooks.setdefault(event, [])
+            for managed_group in managed_groups:
+                matcher = managed_group.get("matcher", "*")
+                matching_groups = [group for group in groups if group.get("matcher", "*") == matcher]
+                if not matching_groups:
+                    groups.append(managed_group)
+                    continue
+                for group in matching_groups:
+                    group["hooks"] = [
+                        hook for hook in group.get("hooks", [])
+                        if not any(uses_previous_command(hook, managed) for managed in managed_group["hooks"])
+                    ]
+                existing = [hook for group in matching_groups for hook in group.get("hooks", [])]
+                updated = matching_groups[0].setdefault("hooks", [])
+                updated.extend(hook for hook in managed_group["hooks"] if hook not in existing)
+        data["hooks"] = hooks
     for key, value in previous.items():
         if key not in data:
             data[key] = value
     for key in ("enabledPlugins", "extraKnownMarketplaces"):
         if isinstance(previous.get(key), dict):
             data[key] = {**data.get(key, {}), **previous[key]}
-    # env: the person's own variables survive (CLAUDE_CODE_ENABLE_FUNCTION_HOOKS is what
-    # plugin hook modules need to run at all); the template's own variables win.
+    # Keep user environment overrides. Move a previously generated editor
+    # path when the default installer location has changed.
     if isinstance(previous.get("env"), dict):
-        data["env"] = {**previous["env"], **data.get("env", {})}
-with open(dst, "w") as f:
-    json.dump(data, f, indent=2, ensure_ascii=False)
-os.chmod(dst, 0o600)
+        defaults = data.get("env", {})
+        data["env"] = {**defaults, **previous["env"]}
+        legacy_editor = str(pathlib.Path.home() / ".claude/scripts/editor.sh")
+        if "EDITOR" in defaults and previous["env"].get("EDITOR") == legacy_editor:
+            data["env"]["EDITOR"] = defaults["EDITOR"]
+    old_status = previous.get("statusLine")
+    if isinstance(old_status, dict) and "statusLine" in data:
+        if not uses_previous_command(old_status, data["statusLine"]):
+            data["statusLine"] = old_status
+with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=home, delete=False) as f:
+    pending = f.name
+    try:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+        f.close()
+        os.replace(pending, dst)
+    finally:
+        if os.path.exists(pending):
+            os.unlink(pending)
 print(f"  rendered {dst}")
 PYEOF
 fi
@@ -238,17 +350,15 @@ if (( ! DRY_RUN )) && [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
   printf '%s' "$OPENROUTER_API_KEY" > "$KEY_FILE"
   chmod 600 "$KEY_FILE"
   echo "  ↪ $KEY_FILE (chmod 600)"
-elif [[ -z "${OPENROUTER_API_KEY:-}" ]]; then
+elif (( ! DRY_RUN )); then
   echo "  Jev: no OPENROUTER_API_KEY, the recording hook will stay silent"
 fi
 
 # ── Manifest ──
 if (( ! DRY_RUN )); then
   {
-    echo "# claude-brainlab install manifest — $TS"
-    for c in "${COMPONENTS[@]}"; do echo "$CLAUDE_HOME/$c"; done
-    echo "$CLAUDE_HOME/settings.json"
-    echo "$CLAUDE_HOME/CLAUDE.brainlab.md"
+    echo "# claude-brainlab install manifest — ${BACKUP_DIR##*/}"
+    printf '%s\n' "${MANAGED_PATHS[@]}"
   } > "$MANIFEST"
 fi
 
