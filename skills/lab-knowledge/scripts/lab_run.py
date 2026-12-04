@@ -13,13 +13,15 @@
             run.metric("train/loss", loss, step=step)
         run.metric("val/ppl", ppl, step=step, final=True)
 
-Json ложится в ./lab-runs/<name>.json (или LAB_RUN_DIR) и остаётся на диске: это сырой
-артефакт, на него же ссылается «где это проверить». `lab-runs/` клон работы НЕ закрывает:
-запускаешь из корня клона из дерева — ставь `LAB_RUN_DIR=runs/lab-runs` (полка `runs/`
+На диске остаётся сырой json `./lab-runs/<name>.json` (или `LAB_RUN_DIR`) и каноническая
+папка `./lab-runs/<name>/`: `README.md`, `metrics.csv` и вложения. Мониторинг дописывает
+снимки, решения и график в live-блок того же `README.md`; повторный `save()` его сохраняет.
+`lab-runs/` клон работы НЕ закрывает:
+запускаешь из корня клона из дерева — ставь `LAB_RUN_DIR=runs` (полка `runs/`
 закрыта `.git/info/exclude`), иначе json уедет в предложение первым же `git add -A`.
 
-А в базу уезжает **папка прогона** `_runs/<name>/` — страница `README.md`, полный лог
-`metrics.csv` и всё, что приложили через `attach()`. Уезжает в ту ветку, в которой агент
+В базу уезжает **та же папка прогона** `_runs/<name>/`: локальный `README.md` без
+повторного рендера, полный лог `metrics.csv` и всё, что приложили через `attach()`. Уезжает в ту ветку, в которой агент
 потом напишет предложение: `LAB_RUN_BRANCH=claim/H-WSD-009` или `branch=` у
 LabRun. Не сказали — уедет в `runs/<машина>`, чтобы две машины не толкались в одной ветке.
 
@@ -68,8 +70,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-VERSION = 1
+VERSION = 2
 __all__ = ["LabRun", "VERSION"]
+
+GENERATED_START = "# labrun:generated:start"
+GENERATED_END = "<!-- labrun:generated:end -->"
+LIVE_START = "<!-- labrun:live:start -->"
+LIVE_END = "<!-- labrun:live:end -->"
 
 
 def _now() -> str:
@@ -306,6 +313,25 @@ def _draft_page(document: dict) -> str:
     return "\n".join(lines)
 
 
+def _run_page(document: dict, previous: str = "") -> str:
+    """Render code-owned fields while preserving the monitor-owned block."""
+    live = "## Ход прогона\n"
+    if LIVE_START in previous and LIVE_END in previous:
+        live = previous.split(LIVE_START, 1)[1].split(LIVE_END, 1)[0].strip("\n")
+    generated = _draft_page(document).rstrip()
+    generated = generated.replace("---\n", f"---\n{GENERATED_START}\n", 1)
+    return (f"{generated}\n{GENERATED_END}\n\n"
+            f"{LIVE_START}\n{live}\n{LIVE_END}\n")
+
+
+def _write_atomic(path: Path, content: bytes) -> None:
+    """Replace one local run artifact without leaving a partial file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.part")
+    temporary.write_bytes(content)
+    temporary.replace(path)
+
+
 def _run_branch(asked: Optional[str]) -> str:
     """Branch to put the run in: what was asked for, else per-machine."""
     chosen = (asked or os.environ.get("LAB_RUN_BRANCH") or "").strip().strip("/")
@@ -410,6 +436,9 @@ class LabRun:
         }
         self.path = Path(path) if path else (
             Path(os.environ.get("LAB_RUN_DIR", "lab-runs")) / f"{self.name}.json")
+        self.run_dir = self.path.parent / self.name
+        self.page_path = self.run_dir / "README.md"
+        self.metrics_path = self.run_dir / "metrics.csv"
         # Ветка в базе, куда уедет прогон: та же, в которой агент потом напишет предложение.
         self.branch = _run_branch(branch)
 
@@ -436,7 +465,10 @@ class LabRun:
         Текст уходит текстом, остальное base64 — иначе GitLab портит байты.
         """
         chosen = Path(path)
-        self._attached.append((chosen, (name or chosen.name).strip()))
+        relative = Path((name or chosen.name).strip())
+        if not str(relative) or relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("attachment name must be a relative path inside the run folder")
+        self._attached.append((chosen, str(relative)))
 
     def where(self, address: str) -> None:
         """Адрес, по которому прогон можно посмотреть глазами: W&B, каталог, лог."""
@@ -459,7 +491,7 @@ class LabRun:
         summary.update(self._final)
         # Адрес, по которому число можно открыть глазами. База отказывает прогону без
         # него, и правильно: число, которое нечем проверить, знанием не является.
-        address = f"{socket.gethostname()}:{self.path.resolve()}"
+        address = f"{socket.gethostname()}:{self.page_path.resolve()}"
         document = {
             "lab_run": VERSION,
             "run_file": address,
@@ -482,9 +514,22 @@ class LabRun:
         if self._attached:
             document["attached"] = [name for _, name in self._attached]
         text = json.dumps(document, ensure_ascii=False, indent=2, sort_keys=False) + "\n"
-        temp_path = self.path.with_suffix(".json.part")
-        temp_path.write_text(text, encoding="utf-8")
-        temp_path.replace(self.path)  # атомарно: прерванный прогон не оставит огрызок
+        _write_atomic(self.path, text.encode("utf-8"))
+        metrics = self._metrics_csv()
+        if metrics:
+            _write_atomic(self.metrics_path, metrics.encode("utf-8"))
+        for chosen, name in self._attached:
+            try:
+                _write_atomic(self.run_dir / name, chosen.read_bytes())
+            except OSError as trouble:
+                print(f"не приложен {chosen}: {trouble}", flush=True)
+        previous = ""
+        try:
+            previous = self.page_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            pass
+        page = _run_page(document, previous)
+        _write_atomic(self.page_path, page.encode("utf-8"))
         # Диск первичен, база — сразу после него. В базу уходит НЕ json, а черновик
         # страницы: агенту его остаётся перенести под утверждение и дописать прозу, а json
         # остаётся здесь — это сырой артефакт, и на него же ссылается «где проверить».
@@ -498,6 +543,16 @@ class LabRun:
                       "сейчас стоит напоминание вместо смысла", flush=True)
         return self.path
 
+    def _metrics_csv(self) -> str:
+        """Full metric history in the one canonical run folder."""
+        if not self._metrics:
+            return ""
+        rows = ["name,step,value"]
+        for entry in self._metrics:
+            step = entry.get("step", "")
+            rows.append(f"{entry['name']},{step},{entry['value']}")
+        return "\n".join(rows) + "\n"
+
     def _files_to_send(self, document: dict) -> list:
         """Что уезжает в базу: страница, полный лог измерений и приложенные файлы.
 
@@ -507,17 +562,14 @@ class LabRun:
         незачем.
         """
         shelf = f"{DRAFT_SHELF}/{self.name}"
-        files = [{"file_path": f"{shelf}/README.md", "content": _draft_page(document)}]
+        files = [{"file_path": f"{shelf}/README.md",
+                  "content": self.page_path.read_text(encoding="utf-8")}]
         if self._metrics:
-            rows = ["name,step,value"]
-            for entry in self._metrics:
-                step = entry.get("step", "")
-                rows.append(f"{entry['name']},{step},{entry['value']}")
             files.append({"file_path": f"{shelf}/metrics.csv",
-                          "content": "\n".join(rows) + "\n"})
+                          "content": self.metrics_path.read_text(encoding="utf-8")})
         for chosen, name in self._attached:
             try:
-                raw = chosen.read_bytes()
+                raw = (self.run_dir / name).read_bytes()
             except OSError as trouble:
                 print(f"не приложен {chosen}: {trouble}", flush=True)
                 continue

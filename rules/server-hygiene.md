@@ -36,4 +36,4 @@ du -sh ~/.cache/* | sort -rh | head        # свой кеш (обычно на 
 ## Durable (shkodnik_opt, 09-07-2026)
 Поставлен `/etc/cron.daily/tmp-hygiene`: ежедневно удаляет из `/tmp` записи старше 10 дней (кроме
 сокетов `.X11-unix` и т.п.). Так `/` больше не забивается заброшенным temp. Подробности и разбор
-инцидента: Obsidian `general/servers.md`.
+инцидента: `~/brainlab/servers/README.md`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # setup.sh — backup-aware installer for claude-brainlab.
 #
-# Copies skills/, commands/, agents/, hooks/, scripts/, rules/, autoresearch/, CLAUDE.md
+# Copies skills/, commands/, agents/, hooks/, scripts/, rules/, config/, autoresearch/, CLAUDE.md
 # into ~/.claude/. Existing user files that differ are backed up first to a
 # timestamped folder. Renders settings.json from settings.json.template using
 # values from .env.
@@ -32,7 +32,7 @@ if [[ "${1:-}" == "--dry-run" ]]; then
   echo "[dry-run] Showing planned changes only."
 fi
 
-COMPONENTS=(skills commands agents hooks scripts rules autoresearch)
+COMPONENTS=(skills commands agents hooks scripts rules config autoresearch)
 MANAGED_PATHS=()
 for name in "${COMPONENTS[@]}" CLAUDE.md CLAUDE.brainlab.md settings.json \
   .claude-brainlab-manifest.txt .claude-brainlab-backups; do
@@ -53,14 +53,29 @@ run() {
 }
 
 if (( ! DRY_RUN )); then
-  if [[ ! -f "$ENV_FILE" ]]; then
+  if [[ -f "$ENV_FILE" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    set +a
+  elif [[ "${BRAINLAB_SETUP_USE_DEFAULTS:-0}" != 1 ]]; then
     echo "ERROR: .env not found. Run install/bootstrap.sh first." >&2
     exit 1
   fi
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
+  "${PYTHON_BIN:-python3}" - "$TEMPLATE" "$CLAUDE_HOME/settings.json" <<'PYEOF'
+import json
+from pathlib import Path
+import sys
+
+template, current = map(Path, sys.argv[1:])
+for path in [template, *([current] if current.exists() else [])]:
+    try:
+        with path.open(encoding="utf-8") as handle:
+            if not isinstance(json.load(handle), dict):
+                raise ValueError("expected a JSON object")
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Cannot read settings at {path}: {error}")
+PYEOF
   mkdir -p -- "$BACKUP_ROOT"
   backup_number=0
   while [[ -e "$BACKUP_DIR" ]]; do
@@ -114,8 +129,8 @@ done
 echo "  ↪ expanding placeholders in installed files"
 if (( ! DRY_RUN )); then
   export CLAUDE_HOME
-  "${PYTHON_BIN:-python3}" - "$REPO_ROOT" <<'PYEOF'
-import os, pathlib, re, sys
+  "${PYTHON_BIN:-python3}" - "$REPO_ROOT" "$BACKUP_DIR" <<'PYEOF'
+import hashlib, os, pathlib, re, sys
 home = pathlib.Path(os.environ["CLAUDE_HOME"])
 repo = pathlib.Path(sys.argv[1])
 roots = ["skills", "commands", "agents", "hooks", "scripts", "rules"]
@@ -143,6 +158,22 @@ for root in roots:
             n_files += 1
             n_subs  += k
 print(f"    {n_files} files, {n_subs} substitutions")
+
+# Claude loads this subdirectory as rules. Remove only the two shipped
+# versions and only if this run snapshotted the installed rules directory.
+retired_rules = {
+    "experiment-reproducibility.md": "b15be4237843e6a484153cae8e542639ec0e854f944e13638637c9516164cb3c",
+    "ssh-servers.md": "21b3ffe90cda22d05d729647cd7463718a1aa67d0f5dff045287388e65d871ba",
+}
+old_rules = home / "rules/disabled"
+backup_rules = pathlib.Path(sys.argv[2]) / "rules/disabled"
+if not old_rules.is_symlink():
+    for name, digest in retired_rules.items():
+        path = old_rules / name
+        if (backup_rules / name).is_file() and path.is_file() and not path.is_symlink():
+            if hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                path.unlink()
+                print(f"    Retired rules/disabled/{name}")
 PYEOF
 fi
 
@@ -191,6 +222,7 @@ if (( ! DRY_RUN )); then
 import json, os, pathlib, re, shlex, sys, tempfile
 src, dst = sys.argv[1], sys.argv[2]
 home = pathlib.Path(dst).parent
+default_profile = home == pathlib.Path.home() / ".claude"
 variables = dict(os.environ, CLAUDE_HOME=str(home))
 variables["PYTHON_BIN"] = variables.get("PYTHON_BIN") or "python3"
 with open(src) as f:
@@ -234,6 +266,10 @@ def uses_previous_command(previous, current):
     return previous["command"] == f"{interpreter} {old_path}"
 
 data = substitute(data)
+if default_profile:
+    # Even the default path becomes a separate account store when the CLI
+    # inherits an explicit CLAUDE_CONFIG_DIR.
+    data.get("env", {}).pop("CLAUDE_CONFIG_DIR", None)
 # Drop zotero MCP entry if no API key was provided.
 if not os.environ.get("ZOTERO_API_KEY"):
     data.get("mcpServers", {}).pop("zotero", None)
@@ -319,8 +355,12 @@ if os.path.exists(dst):
         data["env"] = {**defaults, **previous["env"]}
         if "CLAUDE_CONFIG_DIR" in defaults:
             data["env"]["CLAUDE_CONFIG_DIR"] = defaults["CLAUDE_CONFIG_DIR"]
+        elif default_profile and data["env"].get("CLAUDE_CONFIG_DIR") in (str(home), "${CLAUDE_HOME}"):
+            del data["env"]["CLAUDE_CONFIG_DIR"]
         legacy_editor = str(pathlib.Path.home() / ".claude/scripts/editor.sh")
-        if "EDITOR" in defaults and previous["env"].get("EDITOR") == legacy_editor:
+        if "EDITOR" in defaults and previous["env"].get("EDITOR") in (
+            legacy_editor, "${CLAUDE_HOME}/scripts/editor.sh"
+        ):
             data["env"]["EDITOR"] = defaults["EDITOR"]
     old_status = previous.get("statusLine")
     if isinstance(old_status, dict) and "statusLine" in data:
@@ -345,15 +385,17 @@ fi
 # should keep. With no key it gives up silently on every turn, which is the same as having
 # no hook at all. The key goes in a 0600 file, never in settings.json: that file is read by
 # eye, pasted into issues and copied between machines. The hook looks for the key in
-# $OPENROUTER_API_KEY, then the macOS keychain, then this file.
-if (( ! DRY_RUN )) && [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
-  KEY_FILE="$HOME/.config/brainlab/openrouter-key"
-  mkdir -p "$(dirname "$KEY_FILE")"
-  printf '%s' "$OPENROUTER_API_KEY" > "$KEY_FILE"
-  chmod 600 "$KEY_FILE"
-  echo "  ↪ $KEY_FILE (chmod 600)"
-elif (( ! DRY_RUN )); then
-  echo "  Jev: no OPENROUTER_API_KEY, the recording hook will stay silent"
+# the key file, then the environment, then the macOS keychain.
+if (( ! DRY_RUN )) && [[ -n "${OPENROUTER_API_KEY:-}" && -f "$ENV_FILE" ]]; then
+  if [[ "$CLAUDE_HOME" == "${HOME:-}/.claude" ]]; then
+    KEY_FILE="$HOME/.config/brainlab/openrouter-key"
+    mkdir -p "$(dirname "$KEY_FILE")"
+    (umask 077; printf '%s' "$OPENROUTER_API_KEY" > "$KEY_FILE")
+    chmod 600 "$KEY_FILE"
+    echo "  ↪ $KEY_FILE (chmod 600)"
+  else
+    echo "  Jev: using the existing credential lookup for this profile."
+  fi
 fi
 
 # ── Manifest ──

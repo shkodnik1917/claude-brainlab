@@ -9,7 +9,7 @@ trap 'rm -rf "$TEST_ROOT"' EXIT
 make_fixture() {
   local fixture="$1"
   mkdir -p "$fixture/install" "$fixture/skills" "$fixture/commands" \
-    "$fixture/agents" "$fixture/hooks" "$fixture/scripts" "$fixture/rules"
+    "$fixture/agents" "$fixture/hooks" "$fixture/scripts" "$fixture/rules" "$fixture/config"
   cp "$REPO_ROOT/settings.json.template" "$fixture/settings.json.template"
   cp "$REPO_ROOT/install/setup.sh" "$fixture/install/setup.sh"
   : > "$fixture/CLAUDE.md"
@@ -41,6 +41,7 @@ PY
 fixture="$TEST_ROOT/full"
 home="$TEST_ROOT/full-home"
 make_fixture "$fixture"
+printf 'version = 1\n' > "$fixture/config/llm-routes.toml"
 cat > "$fixture/.env" <<'EOF'
 PYTHON_BIN="python3"
 ZOTERO_API_KEY="zotero-test-secret"
@@ -61,6 +62,7 @@ test ! -e "$TEST_ROOT/env-ran"
 
 CLAUDE_HOME="$home" bash "$fixture/install/setup.sh" >/dev/null
 assert_servers "$home/settings.json" "mempalace,plane,zotero"
+cmp "$fixture/config/llm-routes.toml" "$home/config/llm-routes.toml"
 test -f "$home/CLAUDE.md"
 test -f "$home/CLAUDE.brainlab.md"
 test "$(cat "$home/CLAUDE.md")" = '@CLAUDE.brainlab.md'
@@ -294,5 +296,114 @@ if grep -q '${PLANE_' "$home/.claude/settings.json"; then
   echo "optional MCP placeholders leaked into legacy-rendered settings" >&2
   exit 1
 fi
+
+fixture="$TEST_ROOT/legacy-defaults"
+default_home="$TEST_ROOT/defaults-home"
+make_legacy_fixture "$fixture"
+HOME="$default_home" OPENROUTER_API_KEY="unrelated-shell-fixture" bash "$fixture/scripts/setup.sh" >/dev/null
+test ! -e "$default_home/.config/brainlab/openrouter-key"
+python3 - "$default_home/.claude" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+profile = Path(sys.argv[1])
+settings = json.loads((profile / "settings.json").read_text())
+assert "CLAUDE_CONFIG_DIR" not in settings["env"]
+assert settings["env"]["EDITOR"] == str(profile / "scripts/editor.sh")
+assert "OPENROUTER_API_KEY" not in settings["env"]
+PY
+
+python3 - "$default_home/.claude/settings.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+settings = json.loads(path.read_text())
+settings["env"].update({
+    "CLAUDE_CONFIG_DIR": str(path.parent),
+    "EDITOR": "${CLAUDE_HOME}/scripts/editor.sh",
+    "ANTHROPIC_BASE_URL": "https://provider.test.invalid",
+})
+path.write_text(json.dumps(settings))
+PY
+
+cat > "$fixture/.env" <<'EOF'
+PYTHON_BIN="python3"
+OPENROUTER_API_KEY="default-key-fixture"
+EOF
+HOME="$default_home" bash "$fixture/scripts/setup.sh" >/dev/null
+keyfile="$default_home/.config/brainlab/openrouter-key"
+test "$(cat "$keyfile")" = "default-key-fixture"
+python3 - "$default_home/.claude/settings.json" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+env = json.loads(path.read_text())["env"]
+assert "CLAUDE_CONFIG_DIR" not in env
+assert env["EDITOR"] == str(path.parent / "scripts/editor.sh")
+assert env["ANTHROPIC_BASE_URL"] == "https://provider.test.invalid"
+PY
+
+cat > "$fixture/.env" <<'EOF'
+PYTHON_BIN="python3"
+OPENROUTER_API_KEY="isolated-key-fixture"
+EOF
+isolated_profile="$default_home/dedicated claude"
+HOME="$default_home" CLAUDE_CONFIG_DIR="$isolated_profile" bash "$fixture/install/setup.sh" >/dev/null
+test "$(cat "$keyfile")" = "default-key-fixture"
+if grep -q 'isolated-key-fixture' "$isolated_profile/settings.json"; then
+  echo "installer persisted an isolated OpenRouter key in settings" >&2
+  exit 1
+fi
+
+broken_profile="$TEST_ROOT/malformed-settings"
+mkdir -p "$broken_profile/hooks"
+printf 'original hook\n' > "$broken_profile/hooks/demo.sh"
+printf 'new hook\n' > "$fixture/hooks/demo.sh"
+printf '{ invalid JSON\n' > "$broken_profile/settings.json"
+if CLAUDE_CONFIG_DIR="$broken_profile" bash "$fixture/install/setup.sh" >/dev/null 2>&1; then
+  echo "installer unexpectedly accepted malformed settings" >&2
+  exit 1
+fi
+test "$(cat "$broken_profile/hooks/demo.sh")" = "original hook"
+test ! -e "$broken_profile/CLAUDE.brainlab.md"
+test ! -e "$broken_profile/.claude-brainlab-backups"
+
+fixture="$TEST_ROOT/retired-rules"
+rules_profile="$TEST_ROOT/retirement-profile"
+make_fixture "$fixture"
+printf 'PYTHON_BIN=python3\n' > "$fixture/.env"
+mkdir -p "$rules_profile/rules/disabled"
+printf 'synthetic exact shipped rule\n' > "$rules_profile/rules/disabled/experiment-reproducibility.md"
+printf 'synthetic owner edits to rule\n' > "$rules_profile/rules/disabled/ssh-servers.md"
+printf 'different rule\n' > "$rules_profile/rules/disabled/user-rule.md"
+python3 - "$fixture/install/setup.sh" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+tests = {
+    "b15be4237843e6a484153cae8e542639ec0e854f944e13638637c9516164cb3c": b"synthetic exact shipped rule\n",
+    "21b3ffe90cda22d05d729647cd7463718a1aa67d0f5dff045287388e65d871ba": b"synthetic second shipped rule\n",
+}
+text = path.read_text()
+for published_digest, rule_bytes in tests.items():
+    assert published_digest in text
+    text = text.replace(published_digest, hashlib.sha256(rule_bytes).hexdigest())
+path.write_text(text)
+PY
+CLAUDE_HOME="$rules_profile" bash "$fixture/install/setup.sh" --dry-run >/dev/null
+test -f "$rules_profile/rules/disabled/experiment-reproducibility.md"
+CLAUDE_HOME="$rules_profile" bash "$fixture/install/setup.sh" >/dev/null
+test ! -e "$rules_profile/rules/disabled/experiment-reproducibility.md"
+test "$(cat "$rules_profile/rules/disabled/ssh-servers.md")" = "synthetic owner edits to rule"
+test "$(cat "$rules_profile/rules/disabled/user-rule.md")" = "different rule"
+backed_rules=("$rules_profile"/.claude-brainlab-backups/*/rules/disabled)
+test "$(cat "${backed_rules[0]}/experiment-reproducibility.md")" = "synthetic exact shipped rule"
 
 echo "settings rendering tests passed"

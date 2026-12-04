@@ -949,10 +949,13 @@ def do_search(arguments: list[str]) -> None:
 
 def do_wandb(tail: list) -> None:
     """Прогон W&B в базу: вся работа в `lab_wandb.py` рядом с рекордером навыка."""
-    script = Path("~/.claude/skills/lab-knowledge/scripts/lab_wandb.py").expanduser()
-    if not script.is_file():
-        sys.exit(f"нет {script}: поставь навык lab-knowledge")
-    sys.exit(subprocess.call([sys.executable, str(script), *tail]))
+    claude_profile = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+    roots = (Path(__file__).resolve().parents[1], claude_profile, Path.home() / ".agents")
+    for root in roots:
+        script = root / "skills/lab-knowledge/scripts/lab_wandb.py"
+        if script.is_file():
+            sys.exit(subprocess.call([sys.executable, str(script), *tail]))
+    sys.exit("Не найден lab_wandb.py: восстанови пакет lab-knowledge или запусти lab из клона claude-brainlab")
 
 
 def main() -> None:

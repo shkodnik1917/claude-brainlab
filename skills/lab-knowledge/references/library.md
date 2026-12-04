@@ -4,8 +4,8 @@ Apply [the shared record contract](record-contract.md), especially its distincti
 a paraphrased `statement` and a literal source `quote`.
 
 The library corpus is independent of project membership. Read the existing page before
-writing: `<theme>/literature/<citation-key>.md` in the clone, found with `grep` over the
-theme's `literature/`. A paper may link to several laboratory projects without becoming
+writing. Find `<theme>/literature/<Paper title>.md` by title or search the theme's
+`literature/` for the BibTeX citation key. A paper may link to several laboratory projects without becoming
 several independent papers.
 
 For the owner's library, follow the current Obsidian and Zotero taxonomy and the configured

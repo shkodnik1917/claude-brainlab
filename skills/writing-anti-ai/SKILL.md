@@ -1,7 +1,7 @@
 ---
 name: writing-anti-ai
-description: This skill should be used when the user asks to "remove AI writing patterns", "humanize this text", "make this sound more natural", "remove AI-generated traces", "fix robotic writing", or needs to eliminate AI writing patterns from prose. Based on Wikipedia's "Signs of AI writing" guide, detects and fixes inflated symbolism, promotional language, superficial -ing analyses, vague attributions, AI vocabulary, negative parallelisms, and excessive conjunctive phrases.
-version: 1.0.0
+description: Draft and revise prose for human readers in Russian or English. Use for technical explanations, lab hypotheses, results, research manuscripts, reports, and edits for clarity, flow, or natural wording. Establish the reader's question and the argument before polishing sentences.
+version: 1.1.0
 author: gaoruizhang
 license: MIT
 tags: [Writing, AI, Anti-AI, Humanizer]
@@ -9,196 +9,39 @@ tags: [Writing, AI, Anti-AI, Humanizer]
 
 # Writing Anti-AI
 
-Remove AI-generated writing patterns from text to make it sound natural and human-written.
+Write so the intended reader can follow the argument and tell what the evidence supports.
 
-## Overview
+## Start with the reader and the evidence
 
-This skill identifies and eliminates predictable AI writing patterns from prose, based on [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup.
+Read the latest author version and the relevant comments. Identify what the reader came to find out and what they should understand or decide after reading. For a revision, work within the requested scope. Change a neighboring sentence only if the requested fix breaks a transition or creates a contradiction.
 
-**Core insight**: LLMs use statistical algorithms to predict what should come next. The result tends toward the most statistically likely outcome that applies to the widest variety of cases—creating detectable patterns.
+For research prose, locate the source of the result and read the comparison it actually establishes. Keep the metric, conditions, uncertainty and claim strength. Explain unfamiliar terms and notation where the reader first needs them. Use the same name for the same object throughout. Keep the author's technical vocabulary when it already works.
 
-## When to Use This Skill
+## Put the argument in order
 
-**Trigger phrases:**
-- "Humanize this text"
-- "Remove AI writing patterns"
-- "Make this sound more natural"
-- "This sounds robotic/AI-generated"
-- "Fix the AI patterns"
+- Give each paragraph one job. Start with the question, observation or object that connects it to what the reader already knows. Use the rest of the paragraph to develop that point with a reason, measurement or example.
+- Put the decisive comparison where it answers the question. Give enough setup to understand what changed, what stayed fixed and how the outcome was measured. Then explain what the difference establishes in that setting. Keep the qualification next to the claim it limits.
+- Give the next paragraph a reason to exist. Name the uncertainty a control resolves or the observation that prompted the next test. If the connection already follows from the sentences, let them stand.
+- For a section that grew through many edits, read the headings and first sentences in order. Say in a few words what each paragraph contributes. Move or repair a paragraph whose role is missing, duplicated or out of order. Use the reverse-outline method in `reverse-outline-flow-check` for a longer passage. Keep the outline inside the editing process unless requested.
 
-**Use cases:**
-- Editing AI-generated content to sound human
-- Reviewing text for AI patterns before publication
-- Polishing academic or professional writing
-- Removing "slop" from prose
+For a lab hypothesis, follow the evidence and figure rules in the current laboratory canon. For a manuscript, apply the relevant section of `ml-paper-writing`.
 
-## Core Rules
+## Edit the sentences
 
-### 0. Hard Bans for Academic Paper Text (LaTeX)
-These three rules are absolute — no exceptions:
+Use a concrete subject and a verb that says what happened. Remove lead-ins like «стоит отметить» and “it is important to note” when the sentence stands on its own. Replace an invented label with the thing it refers to. Name the source where an attribution matters. Read the hard passage aloud, including the heading and figure caption, and rewrite any sentence that could describe an unrelated experiment.
 
-- **No em dashes**: Never use `---`, `--`, or `—` in any form. Replace with a comma, period, or rewrite the sentence.
-- **No emphasis markup**: Never use `\emph{}`, `\textbf{}`, or `\textit{}` in new text. State the point directly without typographic emphasis.
-- **No semicolons**: Never use `;` to join clauses. Split into two sentences with a period instead.
+Choose sentence length by what belongs together. Keep necessary detail even when it takes another sentence. Preserve the author's voice and stated judgments. Use the effects, controls and decisions in the source to carry the emphasis.
 
-### 1. Cut Filler Phrases
-Remove throat-clearing openers and emphasis crutches.
+In new LaTeX prose avoid em dashes and semicolons as clause joiners. Use wording to carry emphasis. Preserve markup required by math, notation, source quotations and the document format.
 
-**Examples**:
-- "In order to achieve this goal" → "To achieve this"
-- "Due to the fact that" → "Because"
-- "It is important to note that" → (delete)
+## Verify the revision
 
-### 2. Break Formulaic Structures
-Avoid binary contrasts, dramatic fragmentation, rhetorical setups.
+Read the revised part in place. A reader should be able to identify the question, what the evidence says, and where the claim stops. Compare the diff with the latest author version and the request. Recheck numbers, negations, uncertainty, citations and links that the edit touches.
 
-**Patterns to avoid**:
-- Negative parallelisms: "It's not just X, it's Y"
-- Rule of three: "A, B, and C" (prefer two or four items)
-- Em-dash reveals: "X—Y" (just use commas — or better, rewrite)
+## Further references
 
-### 3. Vary Rhythm
-Mix sentence lengths. End paragraphs differently.
+- [English patterns](references/patterns-english.md) and [phrases to cut](references/phrases-to-cut.md)
+- [Chinese patterns](references/patterns-chinese.md) and [examples](examples/chinese.md)
+- [English examples](examples/english.md) and [Wikipedia source notes](references/wikipedia-source.md)
 
-**Check**:
-- Three consecutive sentences same length? Break one.
-- Paragraph ends with punchy one-liner? Vary it.
-
-### 4. Trust Readers
-State facts directly. Skip softening, justification, hand-holding.
-
-**Bad**: "It could potentially be argued that the policy might have some effect."
-**Good**: "The policy may affect outcomes."
-
-### 5. Cut Quotables
-If it sounds like a pull-quote, rewrite it.
-
-**Bad**: "This represents a major step in the right direction."
-**Good**: "The company plans to open two more locations."
-
-## Common AI Patterns
-
-### Content Patterns
-
-| Pattern | Description |
-|---------|-------------|
-| **Undue emphasis** | "stands as a testament", "crucial role" |
-| **Promotional language** | "vibrant", "rich heritage", "breathtaking" |
-| **Vague attributions** | "Experts believe", "Observers note" |
-| **Superficial -ing analyses** | "highlighting the importance", "ensuring that" |
-| **Formulaic "challenges" sections** | "Despite X, faces challenges" |
-
-### Language Patterns
-
-| Pattern | Description |
-|---------|-------------|
-| **AI vocabulary** | Additionally, crucial, delve, enhance, landscape |
-| **Copula avoidance** | "serves as", "stands for", "represents" |
-| **Em dash overuse** | Using — more than humans |
-| **Rule of three** | Forcing ideas into groups of three |
-| **Elegant variation** | Excessive synonym substitution |
-
-For comprehensive pattern lists, see:
-- **`references/patterns-english.md`** - Complete English pattern reference
-- **`references/patterns-chinese.md`** - Complete Chinese pattern reference
-
-## Personality and Soul
-
-Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as obvious.
-
-### Signs of soulless writing:
-- Every sentence is the same length and structure
-- No opinions, just neutral reporting
-- No acknowledgment of uncertainty or mixed feelings
-- No first-person perspective when appropriate
-- No humor, no edge, no personality
-
-### How to add voice:
-
-**Have opinions.** Don't just report facts—react to them.
-
-> "I genuinely don't know how to feel about this" is more human than neutrally listing pros and cons.
-
-**Vary your rhythm.** Short punchy sentences. Then longer ones that take their time.
-
-**Acknowledge complexity.** Real humans have mixed feelings.
-
-> "This is impressive but also kind of unsettling" beats "This is impressive."
-
-**Use "I" when it fits.** First person isn't unprofessional—it's honest.
-
-> "I keep coming back to..." signals a real person thinking.
-
-## Workflow
-
-1. **Identify patterns** - Scan for AI patterns listed above
-2. **Rewrite sections** - Replace AI-isms with natural alternatives
-3. **Preserve meaning** - Keep core message intact
-4. **Maintain voice** - Match intended tone (formal, casual, technical)
-5. **Add soul** - Inject personality and opinions
-
-## Quick Scoring
-
-Rate the text 1-10 on each dimension (max 50):
-
-| Dimension | Question | Score |
-|-----------|----------|-------|
-| **Directness** | Direct statements or announcements? | /10 |
-| **Rhythm** | Varied or metronomic? | /10 |
-| **Trust** | Respects reader intelligence? | /10 |
-| **Authenticity** | Sounds human? | /10 |
-| **Density** | Anything cuttable? | /10 |
-
-**Standard**:
-- 45-50: Excellent, AI patterns removed
-- 35-44: Good, room for improvement
-- Below 35: Needs revision
-
-## Examples
-
-See **`examples/`** for before/after transformations:
-- **`examples/english.md`** - English text examples
-
-## Quick Reference
-
-### Common Fixes:
-| Before | After |
-|--------|-------|
-| "serves as a testament to" | "shows" |
-| "Moreover, it provides" | "It adds" |
-| "It's not just X, it's Y" | "X does Y" |
-| "Industry experts believe" | "According to [specific source]" |
-
-## Additional Resources
-
-### Reference Files
-- **`references/patterns-english.md`** - Complete English pattern reference
-- **`references/phrases-to-cut.md`** - Filler phrases to remove
-- **`references/wikipedia-source.md`** - Original Wikipedia source material
-
-### Example Files
-- **`examples/english.md`** - English before/after examples
-
-## Best Practices
-
-✅ **DO**:
-- Combine pattern detection with soul injection
-- Use progressive disclosure (core rules here, details in references/)
-- Vary sentence structure and rhythm
-- Add specific details instead of vague claims
-- Use simple constructions (is/are/have) where appropriate
-
-❌ **DON'T**:
-- Just remove patterns without adding voice
-- Leave stereotypic structures intact
-- Over-correct and lose the original meaning
-- Ignore language-specific patterns
-- Make all sentences the same length
-
-## License
-
-MIT
-
-## Attribution
-
-Based on [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia/Signs_of_AI_writing), maintained by WikiProject AI Cleanup. Merges content from `humanizer`, `humanizer-zh`, and `stop-slop` skills.
+The original MIT skill drew on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). The revision uses the reader and argument checks in [writing-clearly](https://github.com/fockus/writing-clearly), [Purdue OWL's reverse outlining](https://owl.purdue.edu/owl/general_writing/the_writing_process/reverse_outlining.html) and [Gopen and Swan's The Science of Scientific Writing](https://www.cs.tufts.edu/comp/105-2015s/readings/sci.html).

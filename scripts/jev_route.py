@@ -547,7 +547,8 @@ def clone_state(cwd: str) -> dict:
     вместе с базой. Любая беда — пустое состояние, вопросы всё равно будут заданы.
     """
     try:
-        place = Path.home() / ".claude" / "hooks" / "lab-where-am-i.py"
+        profile = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+        place = profile / "hooks" / "lab-where-am-i.py"
         if not place.is_file():
             return {}
         spec = importlib.util.spec_from_file_location("lab_where_am_i", place)

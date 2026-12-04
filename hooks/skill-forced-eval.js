@@ -46,14 +46,12 @@ const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.cla
 function collectSkills() {
   const skills = [];
   const skillsDir = path.join(configDir, 'skills');
+  const skillNames = directory => fs.readdirSync(directory)
+    .filter(name => fs.existsSync(path.join(directory, name, 'SKILL.md')));
 
   // 1. Collect local skills
   if (fs.existsSync(skillsDir)) {
-    const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
-      .filter(d => d.isDirectory())
-      .map(d => d.name);
-
-    for (const skillName of skillDirs) {
+    for (const skillName of skillNames(skillsDir)) {
       skills.push(skillName);
     }
   }
@@ -85,11 +83,7 @@ function collectSkills() {
           const skillsDirPath = path.join(pluginPath, latestVersion, 'skills');
 
           if (fs.existsSync(skillsDirPath)) {
-            const skillDirs = fs.readdirSync(skillsDirPath, { withFileTypes: true })
-              .filter(d => d.isDirectory())
-              .map(d => d.name);
-
-            for (const skillName of skillDirs) {
+            for (const skillName of skillNames(skillsDirPath)) {
               skills.push(`${plugin}:${skillName}`);
             }
           }
@@ -140,7 +134,7 @@ function categorizeSkills(skills) {
 const KEYWORD_SKILL_MAP = [
   { keywords: /\b(git|github|commit|push|pull|merge|rebase|branch|tag|stash|cherry.?pick|develop|master|main)\b/i, skills: ['git-workflow'] },
   { keywords: /\b(debug|bug|error|broken|failing|traceback|exception)\b/i, skills: ['bug-detective'] },
-  { keywords: /\b(tdd|test.?driven)\b/i, skills: ['superpowers:test-driven-development'] },
+  { keywords: /\b(tdd|test.?driven)\b/i, skills: ['tdd', 'superpowers:test-driven-development'] },
   { keywords: /\b(code.?review|review code)\b/i, skills: ['code-review-excellence'] },
   { keywords: /\b(paper|manuscript|draft)\b/i, skills: ['ml-paper-writing'] },
   { keywords: /\b(research|idea|brainstorm)\b/i, skills: ['research-ideation'] },
@@ -168,11 +162,12 @@ const KEYWORD_SKILL_MAP = [
 ];
 
 // Pre-match user prompt against keyword map
-function suggestSkills(prompt) {
+function suggestSkills(prompt, installedSkills) {
   const suggested = new Set();
   for (const { keywords, skills } of KEYWORD_SKILL_MAP) {
     if (keywords.test(prompt)) {
-      for (const s of skills) suggested.add(s);
+      const available = skills.find(skill => installedSkills.includes(skill));
+      if (available) suggested.add(available);
     }
   }
   return [...suggested];
@@ -181,7 +176,7 @@ function suggestSkills(prompt) {
 // Generate skill list
 const SKILL_LIST = collectSkills();
 const SKILL_GROUPS = categorizeSkills(SKILL_LIST);
-const suggestedSkills = suggestSkills(userPrompt);
+const suggestedSkills = suggestSkills(userPrompt, SKILL_LIST);
 
 const dedupedSuggestedSkills = [...new Set(suggestedSkills)];
 

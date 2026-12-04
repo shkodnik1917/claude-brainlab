@@ -34,7 +34,7 @@ PRESERVED="$(mktemp -d "$CLAUDE_HOME/.claude-brainlab-before-rollback.XXXXXX")"
 echo "Current state will be saved at $PRESERVED."
 mkdir "$PRESERVED/restore"
 
-managed=(skills commands agents hooks scripts rules autoresearch settings.json CLAUDE.md CLAUDE.brainlab.md)
+managed=(skills commands agents hooks scripts rules autoresearch config settings.json CLAUDE.md CLAUDE.brainlab.md)
 targets=()
 for name in "${managed[@]}"; do
   prior="$BACKUP_DIR/$name"

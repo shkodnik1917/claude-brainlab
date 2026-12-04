@@ -1,36 +1,60 @@
 #!/usr/bin/env python3
-"""Package only the reviewed public Obsidian starter files for Atlas."""
-from pathlib import Path
+"""Build the public Obsidian starter archives from a Git checkout."""
 import hashlib
+import io
 import json
+import os
+from pathlib import Path
+import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / 'obsidian-setup'
+SITES = ('lab-showcase', 'show')
 
 
 def main():
     for name in ['hermes_obsidian_board.py','hermes_project_notes.py']:
         if (ROOT/'scripts'/name).read_bytes() != (KIT/'hermes'/name).read_bytes():
             raise SystemExit(f'Review and sync the portable Hermes source before packaging: {name}')
-    files = sorted(p for p in KIT.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc')
-    for p in files:
-        if p.is_symlink():
-            raise SystemExit('Symlinks are not packaged')
-        text = p.read_text(encoding='utf-8')
-        if any(private in text for private in ['/Users/andrey','shkodnik1917','Веприков-Андрей']):
-            raise SystemExit(f'Private identifier found: {p.relative_to(KIT)}')
-    target = ROOT/'docs/lab-atlas/assets/obsidian-setup'
-    target.mkdir(parents=True, exist_ok=True)
-    archive = target/'lab-obsidian-setup.zip'
-    with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-        for p in files:
-            item = zipfile.ZipInfo('lab-obsidian-setup/'+p.relative_to(KIT).as_posix(),(2026,9,10,0,0,0))
-            item.compress_type=zipfile.ZIP_DEFLATED
-            item.external_attr=0o644 << 16
-            z.writestr(item,p.read_bytes())
-    receipt={'files':len(files),'bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'plugins':16,'enabled':14}
-    (target/'manifest.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    tracked = subprocess.run(
+        ['git', 'ls-files', '-z', '--', 'obsidian-setup/'],
+        cwd=ROOT, check=True, capture_output=True,
+    ).stdout
+    files = sorted(ROOT / os.fsdecode(name) for name in tracked.split(b'\0') if name)
+    if not files:
+        raise SystemExit('No tracked Obsidian starter files found')
+
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, 'w') as archive:
+        for path in files:
+            name = path.relative_to(KIT).as_posix()
+            if not path.is_file() or path.resolve() != path:
+                raise SystemExit(f'Missing file or symlink: {name}')
+            data = path.read_bytes()
+            content = data.decode('utf-8')
+            if any(private in content for private in ['/Users/andrey', 'shkodnik1917', 'Веприков-Андрей']):
+                raise SystemExit(f'Private identifier found: {name}')
+            item = zipfile.ZipInfo(f'lab-obsidian-setup/{name}', (2026, 9, 10, 0, 0, 0))
+            item.compress_type = zipfile.ZIP_DEFLATED
+            item.external_attr = 0o644 << 16
+            archive.writestr(item, data, compresslevel=9)
+
+    data = payload.getvalue()
+    plugins = json.loads((KIT / 'plugins.lock.json').read_text(encoding='utf-8'))['plugins']
+    enabled = json.loads((KIT / 'vault/.obsidian/community-plugins.json').read_text(encoding='utf-8'))
+    receipt = {
+        'files': len(files),
+        'bytes': len(data),
+        'sha256': hashlib.sha256(data).hexdigest(),
+        'plugins': len(plugins),
+        'enabled': len(enabled),
+    }
+    for site in SITES:
+        target = ROOT / 'docs' / site / 'assets/obsidian-setup'
+        target.mkdir(parents=True, exist_ok=True)
+        (target / 'lab-obsidian-setup.zip').write_bytes(data)
+        (target / 'manifest.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(receipt))
 
 

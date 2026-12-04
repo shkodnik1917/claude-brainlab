@@ -1,6 +1,7 @@
 # Personal config — never commit
 .env
 .env.local
+/.env.tmp.*
 *.local.json
 secrets/
 settings.json

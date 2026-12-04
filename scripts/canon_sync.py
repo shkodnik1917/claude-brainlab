@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Налить машине свод правил базы из справочника.
 
-Источник один и лежит в GitLab: `brainlab/handbook/canon.md`. У машины одна копия,
-`~/.claude/skills/lab-knowledge/references/canon.md`, и её читают агент, хуки и навык. Второй копии нет нарочно:
-копии совпадают только пока их не правят.
+Источник лежит в GitLab: `brainlab/handbook/canon.md`. Снимок хранится рядом с
+навыком в профиле Claude. Для стандартного профиля также обновляется установленный навык Codex.
 
     canon_sync.py            налить (ничего не делает, если уже совпадает)
     canon_sync.py --check    только сказать, совпадает ли; ничего не писать
@@ -14,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import ssl
 import sys
@@ -25,8 +25,9 @@ SOURCE = "brainlab/handbook/canon.md"
 # контекст КАЖДОГО хода, и свод на 31 тысячу знаков съедал там 37% всей подложки —
 # при том что нужен он ровно тогда, когда пишут в базу. Теперь его читают по факту
 # работы, через навык `lab-knowledge`, а правило сессии только велит это сделать.
-MIRROR = (pathlib.Path.home() / ".claude" / "skills" / "lab-knowledge"
-          / "references" / "canon.md")
+DEFAULT_PROFILE = pathlib.Path.home() / ".claude"
+PROFILE = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or DEFAULT_PROFILE).expanduser()
+MIRROR = PROFILE / "skills/lab-knowledge/references/canon.md"
 #: Второй корень навыков (codex). Он не обязан быть, но если есть — свод наливается и туда:
 #: 03-11-2026 копия в нём разошлась с источником, и агент codex работал по старому своду.
 OTHER_ROOTS = (pathlib.Path.home() / ".agents" / "skills" / "lab-knowledge"
@@ -35,6 +36,8 @@ OTHER_ROOTS = (pathlib.Path.home() / ".agents" / "skills" / "lab-knowledge"
 
 def mirrors() -> list[pathlib.Path]:
     """Копии, которые надо держать совпадающими: главная плюс существующие корни."""
+    if PROFILE.resolve() != DEFAULT_PROFILE.resolve():
+        return [MIRROR]
     return [MIRROR] + [p for p in OTHER_ROOTS if p.parent.is_dir()]
 CONF = pathlib.Path.home() / ".config" / "brainlab"
 TIMEOUT = 15

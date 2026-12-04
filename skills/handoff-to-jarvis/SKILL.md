@@ -49,7 +49,7 @@ ssh vv_h200 "nvidia-smi --query-gpu=index,memory.used,memory.free,utilization.gp
 проигрывает гонку первому выводу и лог пуст) и **дождись 60–90 с, пока в панели появится
 `Iter=`**: прогон, где видно только инициализацию оптимизатора, скорее всего уже застрял.
 
-Хост — из `general/servers.md`, не из головы: `vv_h200` достаётся через `ProxyJump do-vpn` и жив,
+Хост — из `~/brainlab/servers/README.md` и правил работы: `vv_h200` достаётся через `ProxyJump do-vpn` и жив,
 пока жив `vvh200-tunnel.service`; на `shkodnik_opt` нужен `CUDA_DEVICE_ORDER=PCI_BUS_ID`, `/` всего
 133 G, данные на `/home`; на `brain_lab` системный `anaconda3/bin/python` падает на import. Пути
 обязаны быть верны с точки зрения сервера, а не Мака: Джарвис ходит на GPU-хост со своего do-vpn.

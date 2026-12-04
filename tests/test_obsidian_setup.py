@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('obsidian_install', ROOT / 'obsidian-setup/install.py')
@@ -75,6 +76,30 @@ class ObsidianSetupTests(unittest.TestCase):
         for plugin in lock:
             self.assertTrue({'main.js','manifest.json'} <= {a['name'] for a in plugin['assets']})
             self.assertTrue(all(a['url'].startswith('https://github.com/') for a in plugin['assets']))
+
+    def test_published_archives_match_the_starter(self):
+        root = ROOT / 'obsidian-setup'
+        sites = [ROOT / 'docs' / site / 'assets/obsidian-setup' for site in ('lab-showcase', 'show')]
+        archive_name = 'lab-obsidian-setup.zip'
+        archive_path = sites[0] / archive_name
+        data = archive_path.read_bytes()
+        self.assertEqual(data, (sites[1] / archive_name).read_bytes())
+        manifests = [json.loads((site / 'manifest.json').read_text()) for site in sites]
+        self.assertEqual(manifests[0], manifests[1])
+        enabled = json.loads((root / 'vault/.obsidian/community-plugins.json').read_text())
+        locked = json.loads((root / 'plugins.lock.json').read_text())['plugins']
+        with ZipFile(archive_path) as archive:
+            self.assertEqual(manifests[0], {
+                'files': len(archive.namelist()),
+                'bytes': len(data),
+                'sha256': hashlib.sha256(data).hexdigest(),
+                'plugins': len(locked),
+                'enabled': len(enabled),
+            })
+            for entry in archive.namelist():
+                source = root / Path(entry).relative_to('lab-obsidian-setup')
+                self.assertEqual(archive.read(entry), source.read_bytes(), entry)
+            self.assertIn('lab-obsidian-setup/vault/.obsidian/plugins/tab-path/main.js', archive.namelist())
 
     def test_workspace_and_table_resolve_current_operon_presets(self):
         root = ROOT / 'obsidian-setup/vault'

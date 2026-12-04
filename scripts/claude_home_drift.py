@@ -36,7 +36,7 @@ PLACEHOLDER = re.compile(r"\$\{([A-Z_][A-Z0-9_]*)\}")
 SKIP = {".DS_Store", "__pycache__", "synced", "disabled"}
 
 #: Файлы, которых в репозитории НЕТ НАРОЧНО. Свод правил базы — знание лаборатории: источник
-#: лежит в `brainlab/handbook/canon.md`, на машину его наливает `canon_sync.py --pull`, и в
+#: лежит в `brainlab/handbook/canon.md`, на машину его наливает `canon_sync.py`, и в
 #: открытый репозиторий обвязки он не едет. Без этой строки проверка вечно показывала бы его
 #: как «есть только в ~/.claude», и настоящая находка тонула бы в шуме.
 TOLKO_DOMA = {Path("skills/lab-knowledge/references/canon.md"),

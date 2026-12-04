@@ -28,11 +28,18 @@ set -eu
 
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 home="${HOME}"
-rules="$home/.claude/rules"
-hooks_dir="$home/.claude/hooks"
-settings="$home/.claude/settings.json"
+profile="${CLAUDE_CONFIG_DIR:-$home/.claude}"
+case "$profile" in /*) ;; *) profile="$PWD/$profile" ;; esac
+rules="$profile/rules"
+hooks_dir="$profile/hooks"
+settings="$profile/settings.json"
 conf="$home/.config/brainlab"
 py="${PYTHON:-python3}"
+
+if [ -f "$settings" ]; then
+  "$py" -c 'import json, sys; data = json.load(open(sys.argv[1])); sys.exit(0 if isinstance(data, dict) else 1)' "$settings" ||
+    { echo "Не удалось прочитать настройки: $settings" >&2; exit 1; }
+fi
 
 mkdir -p "$rules" "$hooks_dir" "$home/.local/bin" "$conf"
 
@@ -46,12 +53,12 @@ chmod +x "$hooks_dir/lab-where-am-i.py"
 echo "хук:      $hooks_dir/lab-where-am-i.py"
 
 # 3. навык: подробности по факту работы, не в контексте
-skills="$home/.claude/skills"
+skills="$profile/skills"
 mkdir -p "$skills"
 # lab-knowledge — как писать в базу; create-project — завести работу; call-notes — разобрать
 # созвон в предложение; paper-ingest — разобрать статью в литературу темы (Zotero не нужен).
 for skill in lab-knowledge create-project call-notes paper-ingest; do
-  rsync -a --delete --exclude __pycache__ "$here/skills/$skill/" "$skills/$skill/"
+  rsync -a --exclude __pycache__ "$here/skills/$skill/" "$skills/$skill/"
   echo "навык:    $skills/$skill/"
 done
 
@@ -62,7 +69,7 @@ echo "помощник: $home/.local/bin/lab -> $here/scripts/lab"
 # Регистрация хука в настройках. Правим JSON питоном, а не руками: в settings.json лежат
 # и другие хуки человека, и затирать их нельзя.
 "$py" - "$settings" "$hooks_dir/lab-where-am-i.py" <<'PY'
-import json, sys
+import json, shlex, sys
 from pathlib import Path
 
 settings, hook = Path(sys.argv[1]), sys.argv[2]
@@ -72,7 +79,7 @@ if settings.is_file():
         data = json.loads(settings.read_text(encoding="utf-8"))
     except ValueError:
         sys.exit(f"не разбирается {settings}: поправь его руками и запусти снова")
-command = f"{sys.executable} {hook}"
+command = shlex.join([sys.executable, hook])
 events = data.setdefault("hooks", {}).setdefault("SessionStart", [])
 for group in events:
     for entry in group.get("hooks") or []:
@@ -124,13 +131,14 @@ fi
 # ничего: файл оставался на месте, оставался зарегистрирован на Stop, и агент, прочитав его
 # шапку, продолжал уверять, что разметка работает. Поэтому теперь снимается регистрация,
 # удаляется файл и удаляется его настройка - в ней ещё и лежал ключ к мёртвой службе.
-"$py" - "$home" <<'CLEANUP'
+"$py" - "$home" "$profile" <<'CLEANUP'
 import json, sys
 from pathlib import Path
 
 home = Path(sys.argv[1])
-settings = home / ".claude" / "settings.json"
-hook_file = home / ".claude" / "hooks" / "lab-knowledge-hook.py"
+profile = Path(sys.argv[2])
+settings = profile / "settings.json"
+hook_file = profile / "hooks" / "lab-knowledge-hook.py"
 config = home / ".config" / "brainlab" / "lab-hook.json"
 removed = []
 
@@ -159,7 +167,10 @@ if settings.is_file():
                                 encoding="utf-8")
             removed.append("снята регистрация хука разметки: " + str(changed))
 
-for path in (hook_file, config):
+retired = [hook_file]
+if profile.resolve() == (home / ".claude").resolve():
+    retired.append(config)
+for path in retired:
     if path.exists():
         path.unlink()
         removed.append("удалён " + str(path))
@@ -176,7 +187,7 @@ echo "проверка:"
   && echo "  хук разбирается"
 if [ -s "$conf/git-token" ]; then
   # Свод наливается здесь: ключ уже есть, и ответ справочника заодно проверяет ключ.
-  if "$py" "$here/scripts/canon_sync.py"; then
+  if CLAUDE_CONFIG_DIR="$profile" "$py" "$here/scripts/canon_sync.py"; then
     echo "  ключ работает: справочник ответил"
   else
     echo "  ключ есть, но справочник не ответил — проверь адрес в $conf/git-url"

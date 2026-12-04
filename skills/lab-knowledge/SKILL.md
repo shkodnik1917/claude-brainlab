@@ -5,21 +5,13 @@ description: "Searches the laboratory's git knowledge base and writes into it th
 
 # Lab Knowledge
 
-Read the base from the local clone of the work (`grep`, `git log`, `git show`); there is no reading server any more, it was removed on 05-10-2026 because nobody used it. Personal Obsidian notes, agent history
-and the laboratory's shared records have different owners and purposes.
+Use the local clone for evidence and changes in a specific work. Use the lab's read-only search for discovery across works.
 
 ## Find what the laboratory knows
 
-**Search the clone, with `grep` and `git log`.** There is no search service: the one that
-existed lived on Postgres embeddings and was deleted on 07-10-2026 together with its base.
-A work is a git repository, so `grep -rn "<term>" <work>/claims/` and `git log -S"<number>"`
-answer faster than any index, and they never return a stale snapshot. Papers of the library
-are files too: `<theme>/literature/` holds one page per paper, named by its citation key.
+In a known work, search `claims/` with `rg` and read the matching files and Git history. Check the current page and evidence before drawing a conclusion or editing. Across works or themes, use `lab search "<query>"` or the read-only `lab-search` MCP (`search`, then `read`). See `~/brainlab/handbook/tools/lab-search.md` for access and commands.
 
-For the laboratory's own knowledge, **read the clone**: `grep` and `git log` over
-`<work>/claims/`, which is checked out locally. That is faster than any search call and it is
-the same bytes the reviewer sees. There is no typed index and no read API: the directory
-listing of `claims/` is the index, and the first line of each `README.md` is the claim.
+A paper's note in the theme's `literature/` clone is named after its title. Find it by title or search for the citation key in its BibTeX.
 
 A closed task is not a confirmed claim. Verify changeable facts against their current source
 before reporting them as current. A read-only question must not cause writes.
@@ -171,14 +163,12 @@ nothing rewrites it behind your back. The mechanics, with commands, are in
 [writing in git](references/writing-in-git.md); how each kind of page is written and read is
 [claim-page.md](references/claim-page.md).
 
-Inside your branch you are free: add a run file, rewrite a paragraph, drop in a figure, fix a
-number, start a series. What is asked is style, not caution — no water, numbers in tables,
-every number next to the code of the run it came from, and the provenance of every run said
-out loud.
+Inside your branch, update the claim, series, or run that the evidence changes. Give the
+comparison and the observation that support the claim. Use the figure guidance in the canon
+for the main comparison and link the run or source beside the result.
 
-**There is no service to write through: the base is git and nothing else.** The MCP service
-and its Postgres were deleted on 07-10-2026. Every write is a file in a clone, a branch, a
-commit and a merge request.
+Record changes in the corresponding clone and propose them through a merge request. The
+`lab-search` MCP provides read-only discovery and retrieval.
 
 **Who merges, and on whose word.** Push to `main` is closed for everyone, so a record enters
 only by merge. A human merges — or an agent by that human's word, said in the same session.
@@ -327,10 +317,7 @@ five failed runs.
 - To ingest, quote, or connect an external paper, read
   [library workflow](references/library.md).
 
-Load only the guidance needed for the operation. The form of a page is taken from its
-neighbours in the clone and from `claim-page.md`, not from a remembered schema: there is no
-tool schema to consult, only files. A missing clone limits that destination, not unrelated
-read-only work.
+Load only the guidance needed for the operation. For a claim page, use the rules in the handbook and the examples in `claim-page.md`. Neighboring pages can show project terminology and earlier comparisons. A missing clone limits writes to that destination.
 
 For meeting extraction, `call-notes` supplies the meeting-specific workflow. Brain Call has
 its own pipeline; it does not require running `call-notes` afterwards.
@@ -372,7 +359,4 @@ edited lines, every one of them in text that had been correct.
 
 ## The canon of rules
 
-`brainlab/handbook/canon.md` in GitLab — the named rules of the base, each with the line that
-says what enforces it. That file is the one place the rules live, and nothing here restates
-them. `canon_sync.py` puts a readable copy on the machine next to this skill. Read the canon
-before writing into a work, the handbook or the journal.
+Before writing into a work, the handbook or the journal, open the relevant named rules in `~/brainlab/handbook/canon.md`. Each rule states what enforces it. The skill's bundled copy is a published snapshot for systems without the handbook checkout.

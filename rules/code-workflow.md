@@ -13,18 +13,11 @@ The user delegates code execution to agents and reads the logs. For that to work
    Every project (`~/brainlab/<направление>/<тема>/<работа>/README.md`) that uses code MUST have a `## Код` section: which repo (wikilink into `personal/code-library/<repo>`), local + server paths and branch, and the **project-specific edits** (new files / patched files + why / new flags). The Code library holds the upstream map; the card holds this project's delta. Keep the delta updated when you change the code.
 
 3. **Record and monitor each run in one place.**
-   Follow `experiment-runs` for the live run page, progress snapshots, and convergence plot. For plotting conventions, see `handbook/tools/plot-curves.md`.
+   Follow `experiment-runs` for the live page, progress snapshots, and convergence plot.
 
-4. **Every training run logs to the lab W&B; `lab wandb` carries it into the base.**
-   Training code uses plain `wandb` (`wandb.init()`, `wandb.log()`), pointed at the lab
-   server `https://wandb-radfan.ru`; W&B records hyperparameters, curves, commit, command
-   and hardware itself. `lab wandb <run URL> [--branch claim/H-XXX-001]` puts the run page
-   draft and full `metrics.csv` into the work's branch under `_runs/<id>/` and adds the
-   W&B project link to the work README. Code that cannot use W&B is wrapped in
-   `lab_run.py` (`~/.claude/skills/lab-knowledge/scripts/lab_run.py`) instead. Hand
-   transcription is forbidden and fails the gates: a number absent from the corpus turns
-   the verdict red. The named rules are `run-is-written-by-code`, `run-says-what-is-seen`
-   and `shelf-must-be-empty` in `~/.claude/skills/lab-knowledge/references/canon.md`.
+4. **The training code records its evidence.**
+   Use the work's `LabRun` or W&B recording workflow. Follow `run-is-written-by-code`,
+   `run-says-what-is-seen`, and `shelf-must-be-empty` in `~/brainlab/handbook/canon.md`.
 
 5. **Coding standards still apply** — `~/.claude/rules/coding-style.md`, `agents.md`, `security.md`, and the Karpathy principles in `CLAUDE.md` (surgical changes, frozen-dataclass config, type hints, no globals, factory/registry, files 200-400 lines).
 

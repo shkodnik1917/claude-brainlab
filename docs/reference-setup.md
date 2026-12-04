@@ -72,3 +72,14 @@ Shared evidence lives under `claims/` and enters the work through a merge reques
 Members use [the lab installer](lab/install.sh) with their own GitLab access. It installs the lab CLI and the lab-specific Claude Code skills and connects the local research tree. For a Codex setup, install the skills into its directory and point your project instructions at the lab handbook in your checkout.
 
 The full [Claude Code installer](../install/setup.sh) installs hooks, rules, commands, agents, and skills into the selected Claude settings directory, and renders settings from the supplied environment. It is intended for a dedicated profile. Use the individual installation above to add research workflows to an existing agent setup.
+
+For the optional MCP servers rendered by the installer, pass the generated file as an explicit MCP configuration. Choose the command for the profile you installed:
+
+```bash
+claude --mcp-config "$HOME/.claude/settings.json"
+
+profile="/absolute/path/to/claude-profile"
+CLAUDE_CONFIG_DIR="$profile" claude --mcp-config "$profile/settings.json"
+```
+
+Independent MCP registrations use [Claude Code's configuration scopes](https://code.claude.com/docs/en/mcp#mcp-installation-scopes).
