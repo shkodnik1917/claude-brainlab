@@ -1,3 +1,5 @@
+![Branching hypotheses lead to two experiment traces and a stack of research figures](docs/assets/research-skills-banner.webp)
+
 # BRAIn Lab Research Skills
 
 **Agent skills for machine learning research with Claude Code and Codex.**
